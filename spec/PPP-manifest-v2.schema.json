@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://portable-patient-pdf.github.io/spec/2/ppp-manifest.schema.json",
+  "title": "Portable Patient PDF manifest, version 2",
+  "description": "The JSON attached to every Portable Patient PDF as ppp-manifest.json. It holds facts about the PDF: the audience, the composition, how each source document is carried and where its pages are, and where each value sits on a source page. Anything the data file can state in FHIR is stated only there. Normative text: PPP-SPEC-v2.md section 8. This schema is a check for writers of this revision. Readers do not use it to decide whether to accept a file: they ignore unknown fields and report unknown values (specification section 12.5).",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "required": [
+    "schemaVersion",
+    "format",
+    "generator",
+    "generatedAt",
+    "audience",
+    "data",
+    "composition",
+    "redaction",
+    "sourceDocuments",
+    "provenance"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "format": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["name", "spec"],
+      "properties": {
+        "name": { "const": "Portable Patient PDF" },
+        "spec": { "type": "string", "format": "uri" },
+        "revision": { "type": "string", "description": "Which revision of version 2 the writer followed. Information only." }
+      }
+    },
+    "generator": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["app", "platform", "appVersion", "rendererVersion"],
+      "properties": {
+        "app": { "type": "string", "minLength": 1 },
+        "platform": { "type": "string", "minLength": 1, "description": "For CareBrief: ios, macos or web. Other writers use their own value." },
+        "appVersion": { "type": "string", "minLength": 1 },
+        "rendererVersion": { "type": "string", "minLength": 1 }
+      }
+    },
+    "generatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+      "description": "ISO 8601, UTC."
+    },
+    "audience": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["id", "displayName", "description"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Known ids: ai-assistant, clinician, family-member, care-recipient. Other strings are allowed."
+        },
+        "displayName": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "data": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["profile", "profileVersion", "deviations", "sha256"],
+      "properties": {
+        "profile": { "type": "string", "format": "uri", "description": "The profile the data file is built to. Not a conformance declaration." },
+        "profileVersion": { "type": "string", "minLength": 1 },
+        "deviations": { "enum": ["none", "redaction"], "description": "none in the original style. redaction when the data file departs from the profile as the specification's Appendix D allows." },
+        "sha256": { "$ref": "#/$defs/sha256Hex", "description": "SHA-256 of the data file's exact bytes. The file's only digest of it: the XMP carries none." }
+      }
+    },
+    "composition": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["label", "groups"],
+      "properties": {
+        "label": { "enum": ["full-record", "this-share", "custom"] },
+        "groups": {
+          "type": "array",
+          "minItems": 13,
+          "items": { "$ref": "#/$defs/group" },
+          "allOf": [
+            { "contains": { "properties": { "id": { "const": "health-story" } }, "required": ["id"] }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "id": { "const": "labs" } }, "required": ["id"] }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "id": { "const": "vitals" } }, "required": ["id"] }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "id": { "const": "conditions" } }, "required": ["id"] }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "id": { "const": "medications" } }, "required": ["id"] }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "id": { "const": "allergies" } }, "required": ["id"] }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "id": { "const": "immunizations" } }, "required": ["id"] }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "id": { "const": "procedures" } }, "required": ["id"] }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "id": { "const": "care-team" } }, "required": ["id"] }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "id": { "const": "source-documents" } }, "required": ["id"] }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "id": { "const": "document-list" } }, "required": ["id"] }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "id": { "const": "visits" } }, "required": ["id"] }, "minContains": 1, "maxContains": 1 },
+            { "contains": { "properties": { "id": { "const": "actions" } }, "required": ["id"] }, "minContains": 1, "maxContains": 1 }
+          ]
+        }
+      }
+    },
+    "redaction": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["style"],
+      "properties": {
+        "style": { "enum": ["original", "blocked", "labeled", "aliased"] },
+        "manifestFileName": { "const": "ppp-redaction.json" },
+        "sha256": { "$ref": "#/$defs/sha256Hex", "description": "SHA-256 of the redaction manifest's exact bytes." }
+      },
+      "if": { "properties": { "style": { "const": "original" } } },
+      "then": { "allOf": [{ "not": { "required": ["manifestFileName"] } }, { "not": { "required": ["sha256"] } }] },
+      "else": { "required": ["manifestFileName", "sha256"] }
+    },
+    "sourceDocuments": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/sourceDocument" }
+    },
+    "provenance": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/provenance" }
+    },
+    "integrity": {
+      "type": "object",
+      "description": "Reserved for a later, additive revision: page digests, a trusted timestamp, signatures. Version 2 readers ignore it."
+    }
+  },
+  "if": {
+    "properties": { "redaction": { "properties": { "style": { "const": "original" } } } }
+  },
+  "then": {
+    "properties": {
+      "data": { "properties": { "deviations": { "const": "none" } } },
+      "sourceDocuments": {
+        "items": {
+          "properties": { "carriage": { "enum": ["pages-and-attachment", "pages-only", "attachment-only", "cited-only"] } }
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "data": { "properties": { "deviations": { "const": "redaction" } } },
+      "sourceDocuments": {
+        "items": {
+          "properties": { "carriage": { "enum": ["text-only", "not-shown", "cited-only"] } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256Hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "group": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["id", "state"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "anyOf": [
+            {
+              "enum": [
+                "health-story",
+                "labs",
+                "vitals",
+                "conditions",
+                "medications",
+                "allergies",
+                "immunizations",
+                "procedures",
+                "care-team",
+                "source-documents",
+                "document-list",
+                "visits",
+                "actions"
+              ]
+            },
+            { "pattern": "^x-[a-z0-9]+-[a-z0-9-]+$" }
+          ]
+        },
+        "state": { "enum": ["omitted", "embedded", "printed"] },
+        "printedCount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The number of entries printed when only part of the group is on the pages. Less than the group's count of entries in the data file (specification 6.1)."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["printedCount"] },
+          "then": { "properties": { "state": { "const": "printed" } } }
+        }
+      ]
+    },
+    "sourceDocument": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["index", "resource", "pageCount", "carriage"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "resource": {
+          "type": "string",
+          "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          "description": "The fullUrl of the document's DocumentReference in the data file. What the document is, and its digest, are there."
+        },
+        "attachmentName": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9]+$",
+          "description": "Generated by the writer from a safe alphabet. Never the document's own name."
+        },
+        "pageCount": { "type": "integer", "minimum": 0 },
+        "firstPage": { "type": "integer", "minimum": 1 },
+        "lastPage": { "type": "integer", "minimum": 1 },
+        "carriage": {
+          "enum": ["pages-and-attachment", "pages-only", "attachment-only", "cited-only", "text-only", "not-shown"]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "carriage": { "enum": ["pages-and-attachment", "attachment-only"] } } },
+          "then": { "required": ["attachmentName"] },
+          "else": { "not": { "required": ["attachmentName"] } }
+        },
+        {
+          "if": { "properties": { "carriage": { "enum": ["pages-and-attachment", "pages-only", "text-only", "not-shown"] } } },
+          "then": { "required": ["firstPage", "lastPage"] },
+          "else": {
+            "allOf": [
+              { "not": { "required": ["firstPage"] } },
+              { "not": { "required": ["lastPage"] } }
+            ]
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["resource", "sourceDocumentIndex"],
+      "properties": {
+        "resource": {
+          "type": "string",
+          "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          "description": "The fullUrl of the resource in the data file. Lowercase."
+        },
+        "sourceDocumentIndex": { "type": "integer", "minimum": 0 },
+        "pageNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Page within the cited document, from 1, when the writer knows it."
+        },
+        "boundingBox": {
+          "type": "object",
+          "unevaluatedProperties": false,
+          "required": ["x", "y", "width", "height"],
+          "properties": {
+            "x": { "type": "number", "minimum": 0, "maximum": 1 },
+            "y": { "type": "number", "minimum": 0, "maximum": 1 },
+            "width": { "type": "number", "minimum": 0, "maximum": 1 },
+            "height": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://carebrief.app/schemas/PIICategory.schema.json",
+  "title": "CareBrief redaction contract",
+  "description": "Platform-neutral source of truth for the CareBrief redaction feature: PII taxonomy, redaction style set, channel contracts, and cross-subsystem exchange types. Swift and TypeScript implementations derive from this file. Changes here are contract changes — see CareBrief/docs/specs/REDACTION.md §9 R-D1, R-P1, R-P2.",
+  "type": "object",
+  "properties": {
+    "piiCategories": { "$ref": "#/$defs/piiCategoryTable" },
+    "redactionStyles": { "$ref": "#/$defs/redactionStyleTable" },
+    "channelContracts": { "$ref": "#/$defs/channelContractTable" }
+  },
+  "required": ["piiCategories", "redactionStyles", "channelContracts"],
+  "$defs": {
+    "piiCategory": {
+      "type": "string",
+      "description": "Identifier of a PII category. Swift rawValue preserves legacy AliasCategory strings for SwiftData/CloudKit compatibility; the schema identifier below is the snake_case wire form used across platforms.",
+      "enum": [
+        "patient_name",
+        "practitioner",
+        "organization",
+        "location",
+        "contact_info",
+        "identifier",
+        "mrn",
+        "ssn",
+        "insurance_id",
+        "account_number",
+        "date_of_birth",
+        "free_text_reference",
+        "custom"
+      ]
+    },
+    "piiCategoryTable": {
+      "type": "object",
+      "description": "Per-category metadata. Keyed by the schema identifier from piiCategory.",
+      "propertyNames": { "$ref": "#/$defs/piiCategory" },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "description": "Short human-readable name, used in UI category labels."
+          },
+          "description": {
+            "type": "string",
+            "description": "One-paragraph explanation of what this category covers."
+          },
+          "defaultPlaceholder": {
+            "type": "string",
+            "description": "The Labeled-style placeholder string emitted when substituting this category in generated text. Changing this value changes every Labeled output."
+          },
+          "structuredFieldHints": {
+            "type": "array",
+            "description": "FHIR or model field names that typically carry this category. Informational; not exhaustive.",
+            "items": { "type": "string" }
+          },
+          "detectionRelevant": {
+            "type": "boolean",
+            "description": "Whether this category is produced by source-document detection (OCR/pattern matching). Used to scope the review UI loop."
+          },
+          "legacySwiftRawValue": {
+            "type": "string",
+            "description": "The raw value the Swift PIICategory enum uses to preserve compatibility with pre-existing SwiftData rows. Present only where it differs from the schema identifier. Absent for cases introduced after the legacy AliasCategory."
+          }
+        },
+        "required": ["displayName", "description", "defaultPlaceholder", "detectionRelevant"]
+      }
+    },
+    "redactionStyle": {
+      "type": "string",
+      "description": "User-facing redaction style. See REDACTION.md §1.",
+      "enum": ["original", "blocked", "labeled", "aliased"]
+    },
+    "redactionStyleTable": {
+      "type": "object",
+      "description": "Per-style metadata.",
+      "propertyNames": { "$ref": "#/$defs/redactionStyle" },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "displayName": { "type": "string" },
+          "description": { "type": "string" },
+          "reversible": {
+            "type": "boolean",
+            "description": "Whether the transformation can be reversed with access to the alias profile. Note: this is always false at the sharing boundary — see REDACTION.md R-B3/R-B4."
+          }
+        },
+        "required": ["displayName", "description", "reversible"]
+      }
+    },
+    "channel": {
+      "type": "string",
+      "description": "Redaction channel. See REDACTION.md §3.",
+      "enum": ["source_document", "generated_text"]
+    },
+    "channelContractTable": {
+      "type": "object",
+      "description": "Which redaction styles each channel offers. Enforces REDACTION.md R-C1 and R-C2.",
+      "propertyNames": { "$ref": "#/$defs/channel" },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "offeredStyles": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/redactionStyle" },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "prohibitedStyles": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/redactionStyle" },
+            "uniqueItems": true
+          }
+        },
+        "required": ["offeredStyles", "prohibitedStyles"]
+      }
+    },
+    "piiMatch": {
+      "type": "object",
+      "description": "Detector output. Produced by source-document OCR/pattern matching; consumed by the redaction pipeline. This is an exchange-type DTO, not a SwiftData @Model.",
+      "properties": {
+        "category": { "$ref": "#/$defs/piiCategory" },
+        "originalValue": {
+          "type": "string",
+          "description": "The exact text matched by the detector."
+        },
+        "boundingBox": {
+          "type": "object",
+          "description": "Normalized bounding box in Vision coordinates (origin bottom-left, 0..1). Present only for source-document matches.",
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "width": { "type": "number" },
+            "height": { "type": "number" }
+          },
+          "required": ["x", "y", "width", "height"]
+        },
+        "confidence": {
+          "type": "number",
+          "description": "Detector confidence, 0..1."
+        }
+      },
+      "required": ["category", "originalValue"]
+    },
+    "aliasEntryDto": {
+      "type": "object",
+      "description": "Schema shape of an alias entry (original → replacement pair). The Swift app persists this as a SwiftData @Model named AliasEntry; the two share fields but are distinct Swift types. A cross-platform implementation (e.g., TypeScript) implements only this DTO.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "UUID identifying this entry."
+        },
+        "category": { "$ref": "#/$defs/piiCategory" },
+        "originalValue": {
+          "type": "string",
+          "description": "The real PII value (e.g., 'Cheryl Holton'). Never emitted in shared artifacts — lives only in the alias profile on-device."
+        },
+        "replacementValue": {
+          "type": "string",
+          "description": "The substitute value emitted in shared artifacts (e.g., 'Sarah Mitchell' for Aliased, '[Provider]' for Labeled)."
+        },
+        "canonicalId": {
+          "type": ["string", "null"],
+          "description": "UUID grouping variants (nicknames, abbreviations, misspellings) of the same entity. All variants share a canonicalId and map to the same replacement."
+        },
+        "isCanonical": {
+          "type": "boolean",
+          "description": "True for the primary form within a canonical group; false for variants."
+        },
+        "occurrenceCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Approximate count of occurrences in the record. Populated during scan; refreshed on rebuild."
+        }
+      },
+      "required": ["id", "category", "originalValue", "replacementValue", "isCanonical"]
+    },
+    "piiReplacement": {
+      "type": "object",
+      "description": "Pipeline input: a single original-to-replacement substitution with optional delimiter for free-text wrapping.",
+      "properties": {
+        "category": { "$ref": "#/$defs/piiCategory" },
+        "originalValue": { "type": "string" },
+        "replacementValue": { "type": "string" },
+        "delimiter": {
+          "type": ["string", "null"],
+          "enum": [null, "guillemets", "brackets"],
+          "description": "Optional delimiter pair for free-text substitutions (R-O4). null for structured-field substitutions."
+        }
+      },
+      "required": ["category", "originalValue", "replacementValue"]
+    }
+  },
+  "piiCategories": {
+    "patient_name": {
+      "displayName": "Patient name",
+      "description": "Given name, family name, middle name, suffix, nicknames, and alternative names of the patient whose record is being shared.",
+      "defaultPlaceholder": "[Patient]",
+      "structuredFieldHints": ["Patient.name.given", "Patient.name.family", "Patient.alternativeNames"],
+      "detectionRelevant": true,
+      "legacySwiftRawValue": "patientName"
+    },
+    "practitioner": {
+      "displayName": "Provider",
+      "description": "Names of healthcare practitioners who appear in the record (primary care, specialists, referring physicians, note authors, assessors).",
+      "defaultPlaceholder": "[Provider]",
+      "structuredFieldHints": ["CareTeamMember.name", "Condition.diagnosedBy", "Procedure.performerName", "ServiceRequest.requesterName"],
+      "detectionRelevant": false,
+      "legacySwiftRawValue": "practitioner"
+    },
+    "organization": {
+      "displayName": "Organization",
+      "description": "Names of healthcare organizations (hospitals, clinics, labs, pharmacies, insurance companies).",
+      "defaultPlaceholder": "[Organization]",
+      "structuredFieldHints": ["OrganizationReference.name", "Procedure.locationName", "MedicationPrescription.pharmacyName"],
+      "detectionRelevant": false,
+      "legacySwiftRawValue": "organization"
+    },
+    "location": {
+      "displayName": "Location",
+      "description": "Postal addresses, cities, states, ZIP codes, facility locations.",
+      "defaultPlaceholder": "[Location]",
+      "structuredFieldHints": ["PatientAddress.lines", "PatientAddress.city", "PatientAddress.state", "Session.location"],
+      "detectionRelevant": true,
+      "legacySwiftRawValue": "location"
+    },
+    "contact_info": {
+      "displayName": "Contact info",
+      "description": "Phone numbers, email addresses, fax numbers.",
+      "defaultPlaceholder": "[Redacted]",
+      "structuredFieldHints": ["Patient.primaryPhone", "Patient.primaryEmail", "MedicationPrescription.pharmacyPhone"],
+      "detectionRelevant": true,
+      "legacySwiftRawValue": "contactInfo"
+    },
+    "identifier": {
+      "displayName": "Identifier",
+      "description": "Generic identifier category. Used for records migrated from before finer categorization was available. New scans prefer the specific subtypes (mrn, ssn, insurance_id, account_number) below.",
+      "defaultPlaceholder": "[ID]",
+      "structuredFieldHints": ["MedicalRecordNumber.value"],
+      "detectionRelevant": false,
+      "legacySwiftRawValue": "identifier"
+    },
+    "mrn": {
+      "displayName": "Medical record number",
+      "description": "Medical record numbers assigned by healthcare organizations. Distinct from the generic 'identifier' category for newer scans that can tell them apart.",
+      "defaultPlaceholder": "[MRN]",
+      "structuredFieldHints": ["MedicalRecordNumber.value", "Patient.identifier"],
+      "detectionRelevant": true
+    },
+    "ssn": {
+      "displayName": "Social security number",
+      "description": "United States Social Security Numbers, typically in XXX-XX-XXXX format.",
+      "defaultPlaceholder": "[SSN]",
+      "structuredFieldHints": [],
+      "detectionRelevant": true
+    },
+    "insurance_id": {
+      "displayName": "Insurance ID",
+      "description": "Health insurance member IDs, policy numbers, group numbers.",
+      "defaultPlaceholder": "[Insurance ID]",
+      "structuredFieldHints": [],
+      "detectionRelevant": true
+    },
+    "account_number": {
+      "displayName": "Account number",
+      "description": "Billing account numbers, patient account numbers, encounter CSNs.",
+      "defaultPlaceholder": "[Account]",
+      "structuredFieldHints": [],
+      "detectionRelevant": true
+    },
+    "date_of_birth": {
+      "displayName": "Date of birth",
+      "description": "Patient date of birth. Note: date shifting is deferred to v2 per REDACTION.md §11; today DOB detection exists for source documents but substitution only coarsens dates to month+year precision.",
+      "defaultPlaceholder": "[DOB]",
+      "structuredFieldHints": ["Patient.birthDate"],
+      "detectionRelevant": true
+    },
+    "free_text_reference": {
+      "displayName": "Free-text reference",
+      "description": "Names appearing in narrative text (clinical notes, session summaries, imported document extracted text). Not a structured field category; produced by free-text scanning against the lookup table.",
+      "defaultPlaceholder": "[Redacted]",
+      "structuredFieldHints": [],
+      "detectionRelevant": false,
+      "legacySwiftRawValue": "freeText"
+    },
+    "custom": {
+      "displayName": "Custom",
+      "description": "User-specified strings added during source-document review (nicknames, maiden names, other identifying terms the user wants redacted).",
+      "defaultPlaceholder": "[Redacted]",
+      "structuredFieldHints": [],
+      "detectionRelevant": true
+    }
+  },
+  "redactionStyles": {
+    "original": {
+      "displayName": "Original",
+      "description": "Real data. Nothing is changed. Shared with explicit confirmation per R-S3.",
+      "reversible": false
+    },
+    "blocked": {
+      "displayName": "Blocked",
+      "description": "Opaque black bars over identifying text in source documents; underlying file bytes are scrubbed. Applies to PDFs and scanned images only.",
+      "reversible": false
+    },
+    "labeled": {
+      "displayName": "Labeled",
+      "description": "Generic role tags like [Patient], [Provider], [Organization]. No alias profile required.",
+      "reversible": false
+    },
+    "aliased": {
+      "displayName": "Aliased",
+      "description": "Plausible real-sounding substitutes drawn from the patient's alias profile. Consistent across exports. Free-text substitutions wrapped in delimiters (R-O4).",
+      "reversible": false
+    }
+  },
+  "channelContracts": {
+    "source_document": {
+      "offeredStyles": ["original", "blocked"],
+      "prohibitedStyles": ["labeled", "aliased"]
+    },
+    "generated_text": {
+      "offeredStyles": ["original", "labeled", "aliased"],
+      "prohibitedStyles": ["blocked"]
+    }
+  }
+}
