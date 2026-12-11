@@ -36,7 +36,7 @@ tools/build-qpdf-wasm.sh
 node test/writer-smoke.mjs vendor/qpdf-wasm/qpdf.mjs prepared.pdf sRGB.icc output.pdf
 ```
 
-## Local redaction and bounded-reader verification
+## Redacted shares and bounded reading
 
 The qpdf-backed reader accepts `readPPP(bytes, { qpdf })`. It limits the
 attachment tree, reads the selected streams as encoded bytes, and caps decoded
@@ -44,17 +44,18 @@ output before passing it to the JSON parser. This backend currently supports
 unfiltered and single-Flate streams. The PDF.js-only path remains useful for
 trusted files and smoke tests.
 
-The internal redacted writer prototype supports regenerated text, cited-only
-sources, and source notices. The optional source evidence supplied by an
-integration uses normalized word boxes from independent recognition of the
-rendered page and the PDF text layer. Ambiguous or incomplete evidence
-produces a notice. For scans, the writer checks recognized words for
-OCR-confusable names, and the final audit checks the emitted pages again.
-An OCR engine is a separate integration dependency. It provides the renderer with transformed data
-and safe source labels. It independently inspects the assembled PDF and
-refuses output when an audited surface carries a known original value. It is
-still subject to review of the redacted FHIR requirements, the decoded audit
-surface coverage, and source recognition before public release.
+`writeRedactedPPP(input, runtime)` supports regenerated text, cited-only sources,
+and source notices. It passes transformed data and safe labels to the renderer.
+The final audit checks the assembled output and refuses it on a known-value hit.
+
+For source text, supply normalized word boxes from rendered-page OCR and from
+the PDF text layer, if one exists. Ambiguous or incomplete evidence produces a
+notice. The audit checks emitted pages for OCR-confusable names when scan text
+was used. Supply the OCR engine separately.
+
+The audit supports regenerated text pages. It rejects tagged pages, outlines,
+opaque data, and graphics it cannot inspect. The caller supplies the independent
+output validator, as with original shares.
 
 With a locally built qpdf module, the additional package tests are:
 

@@ -75,7 +75,7 @@ for (const [surface, expected] of [
 }
 console.log("PASS — final-byte audit accepts known-value replacements and catches page, metadata and JSON canaries");
 
-const { writeRedactedPPP } = await import("../dist/redacted-writer.js");
+const { writeRedactedPPP } = await import("portable-patient-pdf");
 const groupIDs = ["health-story", "labs", "vitals", "conditions", "medications", "allergies",
     "immunizations", "procedures", "care-team", "source-documents", "document-list", "visits", "actions"];
 const base = {

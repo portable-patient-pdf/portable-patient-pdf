@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { fixtureRenderer } from "./fixture-renderer.mjs";
 import { readPPP } from "portable-patient-pdf";
-import { writeRedactedPPP } from "../dist/redacted-writer.js";
+import { writeRedactedPPP } from "portable-patient-pdf";
 
 const [factory, profile, fontFile] = process.argv.slice(2);
 if (!fontFile) throw new Error("Usage: node redacted-release-smoke.mjs <qpdf.mjs> <sRGB.icc> <NotoSans-Regular.ttf>");

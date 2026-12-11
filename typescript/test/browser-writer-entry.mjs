@@ -1,7 +1,7 @@
 import { GlobalWorkerOptions } from "pdfjs-dist";
 import { readPPP, writeOriginalPPP } from "portable-patient-pdf";
 import { collectProtectedEntries } from "../dist/protected-values.js";
-import { writeRedactedPPP } from "../dist/redacted-writer.js";
+import { writeRedactedPPP } from "portable-patient-pdf";
 import { fixtureRenderer } from "./fixture-renderer.mjs";
 import makeQpdf from "ppp-test-qpdf";
 
