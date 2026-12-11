@@ -1,0 +1,28 @@
+name: npm distribution
+on:
+  push:
+    paths: ['typescript/**', '.github/workflows/typescript.yml']
+  pull_request:
+    paths: ['typescript/**', '.github/workflows/typescript.yml']
+permissions:
+  contents: read
+jobs:
+  installed-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: typescript
+      - run: npm pack --pack-destination "$RUNNER_TEMP"
+        working-directory: typescript
+      - run: |
+          mkdir "$RUNNER_TEMP/ppp-consumer"
+          cd "$RUNNER_TEMP/ppp-consumer"
+          npm init -y
+          npm install --ignore-scripts "$RUNNER_TEMP"/portable-patient-pdf-*.tgz esbuild playwright
+          npx playwright install --with-deps chromium
+          node node_modules/portable-patient-pdf/test/reader.test.mjs
+          node node_modules/portable-patient-pdf/test/browser-smoke.mjs
