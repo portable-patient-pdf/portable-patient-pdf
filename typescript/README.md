@@ -18,3 +18,17 @@ The npm tarball includes the plain JavaScript tests and their synthetic PDF fixt
 To run the browser smoke test, install `esbuild` and `playwright` in the consumer test project, run `npx playwright install chromium`, then run `node node_modules/portable-patient-pdf/test/browser-smoke.mjs`.
 
 If the Python reader is also installed, compare the two packages with `node node_modules/portable-patient-pdf/test/reader-parity.mjs /path/to/python`.
+
+## Original shares from prepared pages
+
+`writeOriginalPPP(input, runtime)` assembles an original-style share. Supply the exact UTF-8 bytes of an IPS FHIR document, a prepared PDF with the PPP page notices and any inline source pages, and an sRGB ICC profile. For embedded originals, supply the source bytes and reference their generated `source-N.ext` names and SHA-1 digests in the FHIR DocumentReferences.
+
+`runtime.qpdf` is the initialized factory from the [pinned WASM build](tools/README.md). `runtime.validateOutput` must reject PDFs that fail the final PDF/A and share-specific checks. The writer validates the manifest schema and checks the Bundle's document structure, source references, and checksums. Full IPS validation and review of the prepared page content belong in the caller's conformance workflow.
+
+The included writer smoke test exercises the published API and calls qpdf and veraPDF on the assembled container. Its minimal FHIR data exercises the structural checks and byte round trip.
+
+```sh
+npm run build
+tools/build-qpdf-wasm.sh
+node test/writer-smoke.mjs vendor/qpdf-wasm/qpdf.mjs prepared.pdf sRGB.icc output.pdf
+```

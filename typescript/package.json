@@ -19,7 +19,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node tools/compile-manifest-schema.mjs && tsc -p tsconfig.json",
     "test": "npm run build && node --test test/*.test.mjs",
     "prepack": "npm run build"
   },
@@ -28,6 +28,7 @@
     "saxes": "6.0.0"
   },
   "devDependencies": {
+    "ajv": "^8.20.0",
     "typescript": "7.0.2"
   },
   "imports": {

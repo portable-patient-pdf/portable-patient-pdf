@@ -198,3 +198,6 @@ export async function readPPP(bytes: Uint8Array, options: ReadOptions = {}): Pro
         await task.destroy();
     }
 }
+
+export { writeOriginalPPP, type OriginalShare, type WriterRuntime } from "./writer.js";
+export type { QPDFModule } from "./assemble.js";

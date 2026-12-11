@@ -25,6 +25,7 @@ interface PreparedPDF {
     creator: string;
     producer: string;
     pdfDate: string;
+    minimumPageCount?: number;
 }
 
 export async function assemblePreparedPDF(module: QPDFModule, input: PreparedPDF): Promise<Uint8Array<ArrayBuffer>> {
@@ -90,6 +91,10 @@ export async function assemblePreparedPDF(module: QPDFModule, input: PreparedPDF
         action("silence_errors", ["number"])(handle);
         pagesPointer = bytes(input.pages);
         check(read(handle, "prepared.pdf", pagesPointer, BigInt(input.pages.length), null), "read");
+        if (input.minimumPageCount !== undefined
+            && numeric("get_num_pages", ["number"])(handle) < input.minimumPageCount) {
+            throw new Error("The prepared PDF does not contain the declared pages.");
+        }
         const root = numeric("get_root", ["number"])(handle);
         const trailer = numeric("get_trailer", ["number"])(handle);
         if (!isNull(handle, getKey(handle, trailer, "/Encrypt"))) {

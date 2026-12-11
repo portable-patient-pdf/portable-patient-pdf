@@ -199,6 +199,7 @@ EXPORTED_FUNCTIONS='[
 "_qpdf_get_error",
 "_qpdf_get_error_full_text",
 "_qpdf_get_root",
+"_qpdf_get_num_pages",
 "_qpdf_get_trailer",
 "_qpdf_set_compress_streams",
 "_qpdf_set_newline_before_endstream",
