@@ -1,4 +1,5 @@
-import { getDocument, type PDFWorker } from "pdfjs-dist";
+import { getDocument } from "#pdfjs";
+import type { PDFWorker } from "pdfjs-dist";
 import { SaxesParser } from "saxes";
 
 export const FORMAT_MAJOR = 1;

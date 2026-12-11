@@ -4,9 +4,20 @@
   "description": "Read PPP 1 manifests and FHIR documents in JavaScript",
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=24.20" },
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "files": ["dist", "test", "LICENSE"],
+  "engines": {
+    "node": ">=24.20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "test",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test test/*.test.mjs",
@@ -18,5 +29,11 @@
   },
   "devDependencies": {
     "typescript": "7.0.2"
+  },
+  "imports": {
+    "#pdfjs": {
+      "node": "pdfjs-dist/legacy/build/pdf.mjs",
+      "default": "pdfjs-dist"
+    }
   }
 }
