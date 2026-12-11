@@ -3,7 +3,7 @@ import type { PDFWorker } from "pdfjs-dist";
 import { SaxesParser } from "saxes";
 
 import type { QPDFModule } from "./assemble.js";
-import { auditDecodedSurfaces } from "./audit-text.js";
+import { auditDecodedSurfaces, auditScannedNameText } from "./audit-text.js";
 import { readPPP } from "./index.js";
 
 const textOperators = new Set<number>([
@@ -64,6 +64,7 @@ export async function auditRedactedPDF(
     qpdf: QPDFModule,
     worker?: PDFWorker,
     sourceDigests: readonly string[] = [],
+    scannedNameParts: readonly string[] = [],
 ): Promise<string[]> {
     if (!known.some(value => value.trim())) throw new Error("An independent list of identifying values is required.");
     const document = await readPPP(bytes, { qpdf });
@@ -144,6 +145,8 @@ export async function auditRedactedPDF(
         const digests = sourceDigests.map(value => value.trim().toLowerCase()).filter(Boolean);
         const hasDigest = (value: unknown) => strings(value).some(text =>
             digests.some(digest => text.toLowerCase().includes(digest)));
+        if (scannedNameParts.length && pages.some(page => auditScannedNameText(page, scannedNameParts))
+            && !hits.includes("pages")) hits.push("pages");
         if (hasDigest(document.bundle) && !hits.includes("data")) hits.push("data");
         if ((hasDigest(document.manifest) || hasDigest(document.redaction)) && !hits.includes("manifest")) {
             hits.push("manifest");

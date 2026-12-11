@@ -8,7 +8,7 @@ export function fixtureRenderer(fontBytes) {
         const font = await pdf.embedFont(fontBytes);
         const page = pdf.addPage();
         for (const [index, line] of [title, notice, "About this document", "The FHIR record and manifest accompany these pages.",
-            sources[0].label, "Pages unavailable for safe source-text redaction."].entries()) {
+            sources[0].label, ...(sources[0].text ?? ["Pages unavailable for safe source-text redaction."])].entries()) {
             page.drawText(line, { x: 55, y: 730 - index * 18, font, size: 9 });
         }
         const baseURL = "https://portable-patient-pdf.github.io/";

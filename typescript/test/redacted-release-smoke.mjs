@@ -61,6 +61,31 @@ try {
         assert.equal(read.dataDigest, "match");
         assert.equal(read.redaction.style, style);
         console.log(`PASS — ${style} redaction passed PDF/A and final-byte audit`);
+        const word = (text, x) => ({ text, box: { x, y: 0.2, width: 0.09, height: 0.08 } });
+        const visible = [word("MRN:", 0.1), word("R-986124", 0.2), word("Glucose", 0.4)];
+        const verified = await writeRedactedPPP({
+            ...base, style, aliases: { ...base.aliases, "R-986124": "Record Z-13297" },
+            sources: [{ ...base.sources[0], carriage: "text-only",
+                evidence: [{ visible, layer: [...visible, word("invisible canary", 0.6)] }] }],
+            render: async context => {
+                assert.equal(context.sources[0].carriage, "text-only");
+                assert.match(context.sources[0].text[0], /Glucose/);
+                assert.doesNotMatch(context.sources[0].text[0], /R-986124|invisible canary/);
+                return base.render(context);
+            },
+        }, {
+            qpdf,
+            async validateOutput(bytes) {
+                await writeFile(file, bytes);
+                assert.match(execFileSync("verapdf", ["--format", "text", "--flavour", "3b", file], { encoding: "utf8" }), /^PASS\b/m);
+            },
+        });
+        assert.equal((await readPPP(verified, { qpdf })).manifest.sourceDocuments[0].carriage, "text-only");
+        const unverified = await writeRedactedPPP({
+            ...base, style,
+            sources: [{ ...base.sources[0], carriage: "text-only", evidence: [{ visible, layer: [] }] }],
+        }, { qpdf, async validateOutput() {} });
+        assert.equal((await readPPP(unverified, { qpdf })).manifest.sourceDocuments[0].carriage, "not-shown");
     }
 } finally {
     await rm(dir, { recursive: true, force: true });

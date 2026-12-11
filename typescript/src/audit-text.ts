@@ -28,3 +28,25 @@ export function auditDecodedSurfaces(
     }
     return hits;
 }
+
+/** Independent one-edit check for OCR-confusable patient or proxy name parts. */
+export function auditScannedNameText(text: string, nameParts: readonly string[]): boolean {
+    const ocr = (value: string) => fold(value)
+        .replace(/[0o]/g, "o").replace(/[1il]/g, "i").replace(/[5s]/g, "s").replace(/[8b]/g, "b");
+    const names = [...new Set(nameParts.flatMap(value => fold(value).match(/\p{L}{5,}/gu) ?? []).map(ocr))];
+    if (!names.length) return false;
+    for (const token of ocr(text).match(/[\p{L}\p{N}]+/gu) ?? []) {
+        const actual = Array.from(token);
+        for (const name of names) {
+            const expected = Array.from(name);
+            if (Math.abs(expected.length - actual.length) > 1) continue;
+            let left = 0;
+            while (left < expected.length && left < actual.length && expected[left] === actual[left]) left++;
+            let right = 0;
+            while (right < Math.min(expected.length, actual.length) - left
+                && expected[expected.length - 1 - right] === actual[actual.length - 1 - right]) right++;
+            if (Math.max(expected.length, actual.length) - left - right <= 1) return true;
+        }
+    }
+    return false;
+}

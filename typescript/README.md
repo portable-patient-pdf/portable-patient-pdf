@@ -45,7 +45,12 @@ unfiltered and single-Flate streams. The PDF.js-only path remains useful for
 trusted files and smoke tests.
 
 The internal redacted writer prototype supports regenerated text, cited-only
-sources, and source notices. It provides the renderer with transformed data
+sources, and source notices. The optional source evidence supplied by an
+integration uses normalized word boxes from independent recognition of the
+rendered page and the PDF text layer. Ambiguous or incomplete evidence
+produces a notice. For scans, the writer checks recognized words for
+OCR-confusable names, and the final audit checks the emitted pages again.
+An OCR engine is a separate integration dependency. It provides the renderer with transformed data
 and safe source labels. It independently inspects the assembled PDF and
 refuses output when an audited surface carries a known original value. It is
 still subject to review of the redacted FHIR requirements, the decoded audit

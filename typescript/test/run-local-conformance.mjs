@@ -14,7 +14,7 @@ const script = (name, ...args) => {
 };
 const output = await mkdtemp(join(tmpdir(), "ppp-conformance-"));
 try {
-    for (const test of ["reader.test", "xmp.test", "redaction-text.test", "browser-smoke"]) script(test);
+    for (const test of ["reader.test", "xmp.test", "redaction-text.test", "source-text.test", "browser-smoke"]) script(test);
     script("bounded-smoke", resolve(qpdf));
     script("writer-smoke", resolve(qpdf), resolve(prepared), resolve(icc), join(output, "original.pdf"));
     script("audit-smoke", resolve(qpdf), resolve(icc));
