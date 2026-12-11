@@ -33,3 +33,7 @@ for name, major, xmp_major, digest, style in [
         pdf.Root.Metadata.Subtype = pikepdf.Name.XML
         pdf.save(TARGET / f"{name}.pdf", fix_metadata_version=False,
                  object_stream_mode=pikepdf.ObjectStreamMode.generate)
+
+with pikepdf.open(TARGET / "original.pdf") as pdf:
+    pdf.attachments["ppp-data.fhir.json"] = b'{"resourceType":"Bundle","text":"' + b"x" * 65536 + b'"}'
+    pdf.save(TARGET / "oversized.pdf", compress_streams=True)

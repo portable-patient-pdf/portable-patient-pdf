@@ -50,7 +50,7 @@ function object(value: unknown): Record<string, unknown> | undefined {
         ? value as Record<string, unknown> : undefined;
 }
 
-function stableJSON(value: unknown): string {
+export function stableJSON(value: unknown): string {
     if (Array.isArray(value)) return `[${value.map(stableJSON).join(",")}]`;
     const map = object(value);
     if (!map) return JSON.stringify(value);

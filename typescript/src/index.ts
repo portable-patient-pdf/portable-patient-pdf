@@ -2,6 +2,8 @@ import { getDocument } from "#pdfjs";
 import type { PDFWorker } from "pdfjs-dist";
 import { SaxesParser } from "saxes";
 
+import { extractBounded } from "./bounded-pdf.js";
+import type { QPDFModule } from "./assemble.js";
 import { DATA, FORMAT_MAJOR, MANIFEST, NAMESPACE, REDACTION } from "./format.js";
 
 export { FORMAT_MAJOR };
@@ -28,6 +30,8 @@ const defaults: Limits = {
 export interface ReadOptions {
     limits?: Partial<Limits>;
     worker?: PDFWorker;
+    /** Provide the pinned qpdf module for bounded stream decompression. */
+    qpdf?: QPDFModule;
 }
 
 export interface PatientPDF {
@@ -140,6 +144,42 @@ function hasRedactionLabel(bundle: JsonObject): boolean {
     });
 }
 
+async function readRecord(
+    count: number,
+    xmp: ReturnType<typeof readXMP> | undefined,
+    attachment: (name: string) => Promise<Uint8Array | undefined>,
+    limits: Limits,
+): Promise<PatientPDF> {
+    if (count > limits.attachmentCount) throw new PPPError("PDF exceeds its attachment count limit.");
+    const manifestBytes = await attachment(MANIFEST);
+    if (!manifestBytes) throw new PPPError(xmp?.marked ? "Missing PPP manifest." : "No PPP marker found.");
+    const manifest = jsonObject(manifestBytes, limits);
+    const major = manifest.schemaVersion;
+    if (typeof major !== "number" || !Number.isSafeInteger(major) || major < 1) {
+        throw new PPPError("Invalid PPP format major.");
+    }
+    if (xmp?.major !== undefined && xmp.major !== String(major)) {
+        throw new PPPError("PPP manifest and XMP majors disagree.");
+    }
+    if (major !== FORMAT_MAJOR) throw new PPPError(`Unsupported PPP format major: ${major}.`);
+
+    const content = await attachment(DATA);
+    if (!content) throw new PPPError("Missing PPP data attachment.");
+    const bundle = jsonObject(content, limits);
+    const dataBytes = new Uint8Array(content);
+    if (bundle.resourceType !== "Bundle") throw new PPPError("The data attachment is not a FHIR Bundle.");
+    const redactionInfo = object(manifest.redaction);
+    const redactionBytes = await attachment(REDACTION);
+    const redacted = redactionInfo?.style !== "original" || hasRedactionLabel(bundle) || !!redactionBytes;
+    const redaction = redactionBytes ? jsonObject(redactionBytes, limits) : null;
+    return {
+        major, manifest, bundle, dataBytes, redaction, redacted, attachmentCount: count,
+        dataDigest: await digest(object(manifest.data), dataBytes),
+        redactionDigest: redactionBytes ? await digest(redactionInfo, new Uint8Array(redactionBytes))
+            : redacted ? "missing" : "not-applicable",
+    };
+}
+
 /** Extract the defined PPP 1 JSON attachments. Does not validate PDF/A or FHIR. */
 export async function readPPP(bytes: Uint8Array, options: ReadOptions = {}): Promise<PatientPDF> {
     const limits = { ...defaults, ...options.limits };
@@ -147,6 +187,19 @@ export async function readPPP(bytes: Uint8Array, options: ReadOptions = {}): Pro
         throw new PPPError("Read limits must be positive integers.");
     }
     if (bytes.byteLength > limits.pdfBytes) throw new PPPError("PDF exceeds its file size limit.");
+
+    if (options.qpdf) {
+        try {
+            const container = await extractBounded(options.qpdf, bytes, limits.attachmentCount,
+                limits.jsonBytes, limits.xmpCharacters);
+            const raw = container.xmp && new TextDecoder("utf-8", { fatal: true }).decode(container.xmp);
+            const xmp = typeof raw === "string" ? readXMP(raw, limits.xmpCharacters) : undefined;
+            return await readRecord(container.count, xmp, async name => container.attachments.get(name), limits);
+        } catch (error) {
+            if (error instanceof PPPError) throw error;
+            throw new PPPError("Could not read bounded PDF.", { cause: error });
+        }
+    }
 
     // PDF.js can transfer the backing buffer to its worker. Keep the caller's bytes intact.
     const task = getDocument({
@@ -163,34 +216,8 @@ export async function readPPP(bytes: Uint8Array, options: ReadOptions = {}): Pro
         const xmp = typeof raw === "string" ? readXMP(raw, limits.xmpCharacters) : undefined;
         const attachments = await pdf.getAttachments();
         const count = attachments?.size ?? 0;
-        if (count > limits.attachmentCount) throw new PPPError("PDF exceeds its attachment count limit.");
-        const manifestBytes = attachments?.has(MANIFEST) ? await pdf.getAttachmentContent(MANIFEST) : undefined;
-        if (!manifestBytes) throw new PPPError(xmp?.marked ? "Missing PPP manifest." : "No PPP marker found.");
-        const manifest = jsonObject(manifestBytes, limits);
-        const major = manifest.schemaVersion;
-        if (typeof major !== "number" || !Number.isSafeInteger(major) || major < 1) {
-            throw new PPPError("Invalid PPP format major.");
-        }
-        if (xmp?.major !== undefined && xmp.major !== String(major)) {
-            throw new PPPError("PPP manifest and XMP majors disagree.");
-        }
-        if (major !== FORMAT_MAJOR) throw new PPPError(`Unsupported PPP format major: ${major}.`);
-
-        const content = attachments?.has(DATA) ? await pdf.getAttachmentContent(DATA) : undefined;
-        if (!content) throw new PPPError("Missing PPP data attachment.");
-        const bundle = jsonObject(content, limits);
-        const dataBytes = new Uint8Array(content);
-        if (bundle.resourceType !== "Bundle") throw new PPPError("The data attachment is not a FHIR Bundle.");
-        const redactionInfo = object(manifest.redaction);
-        const redactionBytes = attachments?.has(REDACTION) ? await pdf.getAttachmentContent(REDACTION) : undefined;
-        const redacted = redactionInfo?.style !== "original" || hasRedactionLabel(bundle) || !!redactionBytes;
-        const redaction = redactionBytes ? jsonObject(redactionBytes, limits) : null;
-        return {
-            major, manifest, bundle, dataBytes, redaction, redacted, attachmentCount: count,
-            dataDigest: await digest(object(manifest.data), dataBytes),
-            redactionDigest: redactionBytes ? await digest(redactionInfo, new Uint8Array(redactionBytes))
-                : redacted ? "missing" : "not-applicable",
-        };
+        return await readRecord(count, xmp,
+            async name => attachments?.has(name) ? (await pdf.getAttachmentContent(name)) ?? undefined : undefined, limits);
     } catch (error) {
         if (error instanceof PPPError) throw error;
         throw new PPPError("Could not read the PDF.", { cause: error });

@@ -32,3 +32,39 @@ npm run build
 tools/build-qpdf-wasm.sh
 node test/writer-smoke.mjs vendor/qpdf-wasm/qpdf.mjs prepared.pdf sRGB.icc output.pdf
 ```
+
+## Local redaction and bounded-reader verification
+
+The qpdf-backed reader accepts `readPPP(bytes, { qpdf })`. It limits the
+attachment tree, reads the selected streams as encoded bytes, and caps decoded
+output before passing it to the JSON parser. This backend currently supports
+unfiltered and single-Flate streams. The PDF.js-only path remains useful for
+trusted files and smoke tests.
+
+The internal redacted writer prototype supports regenerated text, cited-only
+sources, and source notices. It provides the renderer with transformed data
+and safe source labels. It independently inspects the assembled PDF and
+refuses output when an audited surface carries a known original value. It is
+still subject to review of the redacted FHIR requirements, the decoded audit
+surface coverage, and source recognition before public release.
+
+With a locally built qpdf module, the additional package tests are:
+
+```sh
+node node_modules/portable-patient-pdf/test/bounded-smoke.mjs ./qpdf.mjs
+node node_modules/portable-patient-pdf/test/audit-smoke.mjs ./qpdf.mjs ./sRGB.icc
+# Install pdf-lib and @pdf-lib/fontkit in the test project for this smoke test.
+node node_modules/portable-patient-pdf/test/redacted-release-smoke.mjs ./qpdf.mjs ./sRGB.icc ./NotoSans-Regular.ttf
+```
+
+For the complete local smoke run from the installed tarball, use
+`test/run-local-conformance.mjs`. In addition to the browser and rendering
+test dependencies above, it uses qpdf and veraPDF on PATH and an independently
+installed Python reader. Pass the WASM factory, sRGB profile, test font,
+prepared original-style fixture pages, and Python executable in that order.
+
+To check the public synthetic original against IPS 2.0.1, and the
+three transformed versions against FHIR R4, use
+`node node_modules/portable-patient-pdf/test/fhir-smoke.mjs /path/to/validator_cli.jar`.
+The test pins HL7 validator 7.0.10 and uses the local FHIR R4 and IPS package
+cache. Set `PPP_JAVA` if Java is installed outside PATH.
