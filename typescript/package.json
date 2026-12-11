@@ -11,17 +11,24 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./qpdf": {
+      "types": "./dist-qpdf/qpdf.d.mts",
+      "import": "./dist-qpdf/qpdf.mjs"
+    },
+    "./qpdf.wasm": "./dist-qpdf/qpdf.wasm"
   },
   "files": [
     "dist",
     "test",
-    "LICENSE"
+    "LICENSE",
+    "dist-qpdf"
   ],
   "scripts": {
     "build": "node tools/compile-manifest-schema.mjs && tsc -p tsconfig.json",
     "test": "npm run build && node --test test/*.test.mjs",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "build:qpdf": "tools/build-qpdf-wasm.sh && tools/stage-qpdf.sh"
   },
   "dependencies": {
     "pdfjs-dist": "6.3.289",

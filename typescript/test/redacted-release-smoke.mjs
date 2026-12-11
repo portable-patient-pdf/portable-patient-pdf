@@ -5,8 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { PDFArray, PDFDocument, PDFName, PDFString } from "pdf-lib";
-import fontkit from "@pdf-lib/fontkit";
+import { fixtureRenderer } from "./fixture-renderer.mjs";
 import { readPPP } from "portable-patient-pdf";
 import { writeRedactedPPP } from "../dist/redacted-writer.js";
 
@@ -40,35 +39,7 @@ const base = {
     sources: [{ resource: source, pageCount: 1, filename: "original-leona.pdf", digests: ["fixture-original-digest"], carriage: "not-shown" }],
     provenance: [{ resource: patient, sourceDocumentIndex: 0, pageNumber: 1 }],
     aliases: { Leona: "Arden", Valecrest: "Fox", "original-leona.pdf": "Withheld source", "fixture-original-digest": "Withheld digest" },
-    async render({ title, notice, sources }) {
-        const pdf = await PDFDocument.create({ updateMetadata: false });
-        pdf.registerFontkit(fontkit);
-        const font = await pdf.embedFont(fontBytes);
-        const page = pdf.addPage();
-        for (const [index, line] of [title, notice, "About this document", "The FHIR record and manifest accompany these pages.",
-            sources[0].label, "Pages unavailable for safe source-text redaction."].entries()) {
-            page.drawText(line, { x: 55, y: 730 - index * 18, font, size: 9 });
-        }
-        const baseURL = "https://portable-patient-pdf.github.io/";
-        const annotations = PDFArray.withContext(pdf.context);
-        const link = (text, url, x, y) => {
-            const width = font.widthOfTextAtSize(text, 9);
-            page.drawText(text, { x, y, size: 9, font });
-            annotations.push(pdf.context.register(pdf.context.obj({
-                Type: "Annot", Subtype: "Link", Rect: [x, y - 2, x + width, y + 10],
-                F: 4, Border: [0, 0, 0], A: { S: "URI", URI: PDFString.of(url) },
-            })));
-            return x + width;
-        };
-        ["spec/1/", "about/", "read/"].forEach((path, i) => link(baseURL + path, baseURL + path, 55, 600 - i * 15));
-        const opening = "This is a Portable Patient PDF. ";
-        page.drawText(opening, { x: 55, y: 30, size: 9, font });
-        const end = link("About the format", baseURL + "about/", 55 + font.widthOfTextAtSize(opening, 9), 30);
-        page.drawText(" · ", { x: end, y: 30, size: 9, font });
-        link("How to read this file", baseURL + "read/", end + font.widthOfTextAtSize(" · ", 9), 30);
-        page.node.set(PDFName.of("Annots"), annotations);
-        return { pages: await pdf.save(), sourceNotices: { [sources[0].resource]: { firstPage: 1, lastPage: 1 } } };
-    },
+    render: fixtureRenderer(fontBytes),
 };
 const dir = await mkdtemp(join(tmpdir(), "ppp-redacted-release-"));
 const file = join(dir, "candidate.pdf");

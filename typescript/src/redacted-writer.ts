@@ -9,7 +9,7 @@ import { createTextRedactor, type RedactionStyle } from "./redact-text.js";
 import { stableJSON, type OriginalShare, type WriterRuntime } from "./writer.js";
 import { buildXMP } from "./xmp.js";
 
-type UnattachedShare = Omit<OriginalShare, "pages" | "sources">;
+type UnattachedShare = Omit<OriginalShare, "pages" | "sources" | "generatedAt">;
 
 export interface RedactedShare extends UnattachedShare {
     style: RedactionStyle;
@@ -31,6 +31,14 @@ export interface RedactedShare extends UnattachedShare {
 async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
     return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
         byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+let lastExportTime = 0;
+function nextExportTimestamp(): string {
+    // Never carry a date supplied by the original share or record. Keep
+    // exports distinct within a runtime even when the wall clock repeats.
+    lastExportTime = Math.max(Date.now(), lastExportTime + 1);
+    return new Date(lastExportTime).toISOString();
 }
 
 /** Experimental regenerated-text path. Sources may be cited or shown as disclosure notices. */
@@ -55,7 +63,7 @@ export async function writeRedactedPPP(input: RedactedShare, runtime: WriterRunt
     const redact = createTextRedactor(style, protectedEntries.map(entry => ({
         ...entry, alias: aliases && Object.hasOwn(aliases, entry.text) ? aliases[entry.text] : undefined,
     })));
-    const generatedAt = input.generatedAt;
+    const generatedAt = nextExportTimestamp();
     const title = redact(input.title);
     const creator = redact(input.generator.app);
     const producer = `${creator} PPP ${redact(input.generator.rendererVersion)}`;

@@ -100,13 +100,17 @@ const base = {
 };
 let validated = 0;
 const runtime = { qpdf, async validateOutput() { validated++; } };
+const exportTimes = new Set();
 for (const style of ["blocked", "labeled", "aliased"]) {
     const output = await writeRedactedPPP({ ...base, style }, runtime);
     const record = await (await import("../dist/index.js")).readPPP(output, { qpdf });
     assert.equal(record.redacted, true);
     assert.equal(record.manifest.redaction.style, style);
     assert.equal(record.redactionDigest, "match");
+    assert.equal(record.redaction.timestamp, record.manifest.generatedAt);
+    exportTimes.add(record.manifest.generatedAt);
 }
+assert.equal(exportTimes.size, 3);
 assert.equal(validated, 3);
 await assert.rejects(writeRedactedPPP({
     ...base, style: "blocked",

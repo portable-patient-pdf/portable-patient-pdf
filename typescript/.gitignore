@@ -4,3 +4,5 @@ dist/
 .qpdf-build/
 vendor/qpdf-wasm/
 src/generated/
+dist-qpdf/
+.qpdf-stage.*/

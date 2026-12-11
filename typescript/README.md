@@ -23,7 +23,10 @@ If the Python reader is also installed, compare the two packages with `node node
 
 `writeOriginalPPP(input, runtime)` assembles an original-style share. Supply the exact UTF-8 bytes of an IPS FHIR document, a prepared PDF with the PPP page notices and any inline source pages, and an sRGB ICC profile. For embedded originals, supply the source bytes and reference their generated `source-N.ext` names and SHA-1 digests in the FHIR DocumentReferences.
 
-`runtime.qpdf` is the initialized factory from the [pinned WASM build](tools/README.md). `runtime.validateOutput` must reject PDFs that fail the final PDF/A and share-specific checks. The writer validates the manifest schema and checks the Bundle's document structure, source references, and checksums. Full IPS validation and review of the prepared page content belong in the caller's conformance workflow.
+`runtime.qpdf` is the initialized module from the [pinned WASM build](tools/README.md).
+Run `npm run build:qpdf` before packing a full tarball. It includes the
+factory at `portable-patient-pdf/qpdf`, its WASM asset, and the upstream
+notices. A reader-only tarball can still be built without the WASM toolchain. `runtime.validateOutput` must reject PDFs that fail the final PDF/A and share-specific checks. The writer validates the manifest schema and checks the Bundle's document structure, source references, and checksums. Full IPS validation and review of the prepared page content belong in the caller's conformance workflow.
 
 The included writer smoke test exercises the published API and calls qpdf and veraPDF on the assembled container. Its minimal FHIR data exercises the structural checks and byte round trip.
 
@@ -61,7 +64,7 @@ For the complete local smoke run from the installed tarball, use
 `test/run-local-conformance.mjs`. In addition to the browser and rendering
 test dependencies above, it uses qpdf and veraPDF on PATH and an independently
 installed Python reader. Pass the WASM factory, sRGB profile, test font,
-prepared original-style fixture pages, and Python executable in that order.
+prepared original-style fixture pages, Python executable, and optional HL7 validator jar in that order.
 
 To check the public synthetic original against IPS 2.0.1, and the
 three transformed versions against FHIR R4, use
