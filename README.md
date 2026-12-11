@@ -8,7 +8,7 @@ Portable Patient PDF puts a readable health summary and its underlying FHIR reco
 
 ## Implementation architecture
 
-Portable Patient PDF is a file format. Any language can implement it. PPP 1 is our first format draft. We welcome feedback, independent implementations, and interoperability reports. The reusable implementations and conformance kit are planned.
+Portable Patient PDF is a file format. Any language can implement it. PPP 1 is our first format draft. We welcome feedback, independent implementations, and interoperability reports. The [Python reader and its synthetic tests](python/) are in this repository. The TypeScript implementation and full conformance kit are in development.
 
 | Runtime | Planned package | Why it exists |
 |---|---|---|
