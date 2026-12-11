@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://portable-patient-pdf.github.io/spec/2/ppp-manifest.schema.json",
-  "title": "Portable Patient PDF manifest, version 2",
-  "description": "The JSON attached to every Portable Patient PDF as ppp-manifest.json. It holds facts about the PDF: the audience, the composition, how each source document is carried and where its pages are, and where each value sits on a source page. Anything the data file can state in FHIR is stated only there. Normative text: PPP-SPEC-v2.md section 8. This schema is a check for writers of this revision. Readers do not use it to decide whether to accept a file: they ignore unknown fields and report unknown values (specification section 12.5).",
+  "$id": "https://portable-patient-pdf.github.io/spec/1/ppp-manifest.schema.json",
+  "title": "Portable Patient PDF manifest, version 1",
+  "description": "The JSON attached to every Portable Patient PDF as ppp-manifest.json. It holds facts about the PDF: the audience, the composition, how each source document is carried and where its pages are, and where each value sits on a source page. Anything the data file can state in FHIR is stated only there. Normative text: PPP-SPEC-v1.md section 8. This schema is a check for writers of this revision. Readers do not use it to decide whether to accept a file: they ignore unknown fields and report unknown values (specification section 12.5).",
   "type": "object",
   "unevaluatedProperties": false,
   "required": [
@@ -19,7 +19,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 2
+      "const": 1
     },
     "format": {
       "type": "object",
@@ -28,7 +28,7 @@
       "properties": {
         "name": { "const": "Portable Patient PDF" },
         "spec": { "type": "string", "format": "uri" },
-        "revision": { "type": "string", "description": "Which revision of version 2 the writer followed. Information only." }
+        "revision": { "type": "string", "description": "Which revision of version 1 the writer followed. Information only." }
       }
     },
     "generator": {

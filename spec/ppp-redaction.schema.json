@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://portable-patient-pdf.github.io/spec/2/ppp-redaction.schema.json",
-  "title": "Portable Patient PDF redaction manifest, version 3",
-  "description": "The JSON attached to a redacted Portable Patient PDF as ppp-redaction.json. Normative text: PPP-SPEC-v2.md section 10.3. It carries no identifying data. Version 3 differs from version 2 in one way: patientRef is a per-export reference, never the patient's record id.",
+  "$id": "https://portable-patient-pdf.github.io/spec/1/ppp-redaction.schema.json",
+  "title": "Portable Patient PDF redaction manifest, version 1",
+  "description": "The JSON attached to a redacted Portable Patient PDF as ppp-redaction.json. Normative text: PPP-SPEC-v1.md section 10.3. It carries no identifying data. The patientRef is a per-export reference.",
   "type": "object",
   "required": ["id", "version", "style", "aliasIntegrity", "patientRef", "timestamp"],
   "properties": {
@@ -11,7 +11,7 @@
       "pattern": "^[0-9a-f]{32}$",
       "description": "Identifier of this manifest."
     },
-    "version": { "const": "3" },
+    "version": { "const": "1" },
     "style": {
       "enum": ["original", "blocked", "labeled", "aliased"],
       "description": "A Portable Patient PDF attaches this manifest only in the three redacted styles. The value original exists because the same manifest is also written into other export formats, where it marks output that was deliberately left unredacted."

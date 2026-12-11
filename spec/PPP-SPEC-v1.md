@@ -1,7 +1,7 @@
-# Portable Patient PDF (PPP): specification, version 2
+# Portable Patient PDF (PPP): specification, version 1
 
-**Status:** Draft 7, 2026-12-10. This is a draft for implementers.
-**Schemas:** [PPP-manifest-v2.schema.json](PPP-manifest-v2.schema.json), [PPP-redaction-v3.schema.json](PPP-redaction-v3.schema.json), [PIICategory.schema.json](PIICategory.schema.json).
+**Status:** PPP 1 draft, 2026-12-11. Feedback, independent implementations, and interoperability reports are welcome.
+**Schemas:** [ppp-manifest.schema.json](ppp-manifest.schema.json), [ppp-redaction.schema.json](ppp-redaction.schema.json), [PIICategory.schema.json](PIICategory.schema.json).
 **License of this text when published:** CC BY 4.0.
 
 The words SHALL, SHALL NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119. Sections marked *(informative)* carry no requirements. In every other section, a statement in the present tense without one of those words is a requirement on the conformance class the section applies to, with the force of SHALL. Table cells in such sections are requirements.
@@ -12,18 +12,18 @@ The words SHALL, SHALL NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119. 
 |---|---|
 | Format name | Portable Patient PDF |
 | Short name | PPP |
-| Specification address | `https://portable-patient-pdf.github.io/spec/2/` |
-| XMP namespace | `urn:ppp:pdfa:PatientDocument:2p0#` |
+| Specification address | `https://portable-patient-pdf.github.io/spec/1/` |
+| XMP namespace | `urn:ppp:pdfa:PatientDocument#` |
 | XMP prefix | `ppp` |
 | FHIR canonical base | `https://portable-patient-pdf.github.io/fhir/` |
 | About page | `https://portable-patient-pdf.github.io/about/` |
 | Reading page | `https://portable-patient-pdf.github.io/read/` |
-| Schema version | `2` |
+| Format major | `1` |
 | Data file | `ppp-data.fhir.json` |
 | Manifest file | `ppp-manifest.json` |
 | Redaction manifest file | `ppp-redaction.json` |
 
-These strings are permanent. **No build writes them into a file until the address resolves** (plan item 0.2). The GitHub organization `portable-patient-pdf` and the package names of the same spelling were unclaimed on GitHub, npm and PyPI on 2026-12-09. The schemas above are published under the specification address when the site exists.
+These identifiers are fixed for PPP 1. The namespace and core attachment names carry across format majors. The specification and schemas are published under the versioned specification address.
 
 ---
 
@@ -43,7 +43,7 @@ A file is as portable as its weakest hop. This specification names five levels a
 | 1 | Extractable | select, search, hear and extract the text correctly | Text layer, Unicode mapping, reading order |
 | 2 | Structured | pull the coded data out with generic tools | Attachments, MIME types, XMP |
 | 3 | Round-trip | load everything the file carries into a conforming reader with nothing lost | Manifest, data file, this specification |
-| 4 | Trusted | tell that it is intact and who made it | Reserved. No version 2 file reaches it (section 11.3). |
+| 4 | Trusted | tell that it is intact and who made it | Reserved. No version 1 file reaches it (section 11.3). |
 
 Level 3 is about what the file carries, not the patient's whole record. A level says what the file carries and a reader can read. Whether the checksums match is reported beside the level, not folded into it (12.3).
 
@@ -128,12 +128,12 @@ Patient portals commonly cap uploads near 5 MB. A writer that inlines a source d
 
 ### 4.1 XMP
 
-The XMP packet SHALL declare the namespace `urn:ppp:pdfa:PatientDocument:2p0#` with prefix `ppp` and SHALL include a PDF/A extension schema describing every `ppp` property it uses.
+The XMP packet SHALL declare the namespace `urn:ppp:pdfa:PatientDocument#` with prefix `ppp` and SHALL include a PDF/A extension schema describing every `ppp` property it uses.
 
 | Property | Type | Value | Required |
 |---|---|---|---|
 | `ppp:DocumentType` | Text | `PATIENT-DOCUMENT` | Yes |
-| `ppp:SchemaVersion` | Integer | `2` | Yes |
+| `ppp:SchemaVersion` | Integer | `1` | Yes |
 | `ppp:SpecURL` | Text | The specification address | Yes |
 | `ppp:DataFileName` | Text | `ppp-data.fhir.json` | Yes |
 | `ppp:ManifestFileName` | Text | `ppp-manifest.json` | Yes |
@@ -141,7 +141,7 @@ The XMP packet SHALL declare the namespace `urn:ppp:pdfa:PatientDocument:2p0#` w
 
 A property for a file that is not attached SHALL be omitted, not written as zeros.
 
-The XMP declares the file and names its attachments, and nothing more. The profile, the composition, the redaction style, the audience and every digest are in the manifest or the data file (sections 7, 8 and 11), so a reader never compares two copies. The time of export is `xmp:CreateDate`.
+The XMP declares the file and names its attachments, and nothing more. The profile, the composition, the redaction style, the audience and every digest are in the manifest or the data file (sections 7, 8 and 11), so a reader never compares two copies. The time of export is `xmp:CreateDate`. The manifest is authoritative for the format major. A file whose XMP major disagrees with its manifest is malformed.
 
 The packet SHALL also carry `pdfaid:part` and `pdfaid:conformance`, `dc:title`, `xmp:CreateDate`, `xmp:ModifyDate`, `xmp:CreatorTool` and `pdf:Producer`.
 
@@ -294,7 +294,7 @@ A group the label calls printed is `omitted` when the column's rule selects no e
 
 ### 7.1 Shape
 
-1. The data file is a FHIR R4 (4.0.1) Bundle of type `document`, built to the International Patient Summary bundle profile, version 2.0.1 (`http://hl7.org/fhir/uv/ips/StructureDefinition/Bundle-uv-ips`). In the `original` style it SHALL conform to that profile and MAY declare it in `meta.profile`. In a redacted style it departs from the profile only as Appendix D allows and SHALL NOT declare it in `meta.profile`.
+1. The data file is a FHIR R4 (4.0.1) Bundle of type `document`, built to the International Patient Summary bundle profile, version 1.0.1 (`http://hl7.org/fhir/uv/ips/StructureDefinition/Bundle-uv-ips`). In the `original` style it SHALL conform to that profile and MAY declare it in `meta.profile`. In a redacted style it departs from the profile only as Appendix D allows and SHALL NOT declare it in `meta.profile`.
 2. The Composition comes first. It carries the three sections the profile requires (problems, allergies, medications) and one section for each further group in the file, with the codes of section 6.1.
 3. Every section carries narrative text.
 4. **Sections that are not the whole list.** A receiving system will read a problems, allergies or medications section as the patient's whole list unless the data file says otherwise.
@@ -351,13 +351,13 @@ This revision sets no requirement for US Core. The United States check-in render
 
 ## 8. The manifest
 
-The manifest is JSON, UTF-8, with sorted keys. Its schema is [PPP-manifest-v2.schema.json](PPP-manifest-v2.schema.json). The schema is a check for writers of this revision. A reader SHALL NOT use it to decide whether to accept a file (section 12.5).
+The manifest is JSON, UTF-8, with sorted keys. Its schema is [ppp-manifest.schema.json](ppp-manifest.schema.json). The schema is a check for writers of this revision. A reader SHALL NOT use it to decide whether to accept a file (section 12.5).
 
 ### 8.1 Top level
 
 | Field | Required | Meaning |
 |---|---|---|
-| `schemaVersion` | Yes | `2` |
+| `schemaVersion` | Yes | `1` |
 | `format` | Yes | `name` ("Portable Patient PDF"), `spec` (the specification address), and optionally `revision` |
 | `generator` | Yes | `app`, `platform`, `appVersion`, `rendererVersion` |
 | `generatedAt` | Yes | ISO 8601 UTC |
@@ -497,7 +497,7 @@ The identifying categories are those of [PIICategory.schema.json](PIICategory.sc
 
 ### 10.3 The redaction manifest
 
-Schema: [PPP-redaction-v3.schema.json](PPP-redaction-v3.schema.json). Fields: `id`, `version` ("3"), `style`, `aliasIntegrity` (`complete`, `incomplete`, `stale`), `patientRef`, `timestamp`, and optionally `entryPoint`, which a writer may use for its own bookkeeping.
+Schema: [ppp-redaction.schema.json](ppp-redaction.schema.json). Fields: `id`, `version` ("1"), `style`, `aliasIntegrity` (`complete`, `incomplete`, `stale`), `patientRef`, `timestamp`, and optionally `entryPoint`, which a writer may use for its own bookkeeping.
 
 `patientRef` is the bare UUID of the Patient resource's `fullUrl` in the same file's data file, which rule 5 makes fresh for each export. In a redacted style it SHALL NOT be the patient's record id.
 
@@ -515,7 +515,7 @@ These styles are heuristic redaction. They are not de-identification under the H
 
 The manifest's `data.sha256` and `redaction.sha256` are SHA-256 digests of the data file's and the redaction manifest's exact bytes. In the `original` style each source document's SHA-1 is in its DocumentReference (7.4 item 2). The XMP carries no digests.
 
-The pages and the manifest itself are not covered by any digest in version 2. Attachment streams are compressed (3.1 item 7), so accidental damage to the manifest usually shows when its stream is decoded or parsed.
+The pages and the manifest itself are not covered by any digest in version 1. Attachment streams are compressed (3.1 item 7), so accidental damage to the manifest usually shows when its stream is decoded or parsed.
 
 ### 11.2 What it means
 
@@ -523,7 +523,7 @@ A match shows the data file and the redaction manifest are unchanged since the m
 
 ### 11.3 Reserved
 
-The manifest field `integrity` is reserved for a later, additive revision: digests over page content, a trusted timestamp, and signatures. A version 2 reader SHALL ignore it. Until then no reader reports level 4.
+The manifest field `integrity` is reserved for a later, additive revision: digests over page content, a trusted timestamp, and signatures. A version 1 reader SHALL ignore it. Until then no reader reports level 4.
 
 ---
 
@@ -567,13 +567,12 @@ A reader SHALL decide whether a PDF is a Portable Patient PDF by parsing it: the
 
 ### 12.5 Versions and unknown values
 
-1. A reader SHALL accept `schemaVersion` 2.
-2. Additive revisions keep `schemaVersion` 2, the namespace, the file names and the specification address for the life of version 2. `format.revision` MAY say which revision a writer followed. It is information only.
-3. A reader SHALL ignore fields it does not know. It SHALL NOT reject a manifest because a group id or an enum value is unknown, and SHALL NOT use the manifest's JSON Schema to decide whether to accept a file.
+1. A PPP 1 reader SHALL support manifest `schemaVersion` 1. The field is a positive integer that identifies the format major.
+2. Compatible revisions keep the same major and the same specification address for that major. `format.revision` MAY identify the revision a writer followed. It is informational.
+3. A reader SHALL ignore fields it does not know within a supported major. It SHALL NOT reject a manifest merely because a group id or enum value is unknown, and SHALL NOT use the manifest's JSON Schema to decide whether to accept a file.
 4. An unknown group is reported as content the reader cannot interpret. An unknown `state` or `carriage` is reported, and that item is not imported. An unknown redaction style is treated as redacted.
-5. From the first public release, a later revision SHALL NOT remove or change the meaning of anything in version 2. Additions are optional fields, new groups and new enum values.
-6. Given a higher `schemaVersion` than it knows, a reader reads what it understands and says the file is newer.
-7. Version 1 was a development format written by pre-release CareBrief builds: namespace `urn:carebrief:v1:`, attachments `carebrief-fhir.json` and `carebrief-payload.json`. It is retired and is not part of this specification. CareBrief's own reader also accepts it.
+5. A breaking change to the interpretation or safety guarantees of the format requires a new major. The PPP namespace and core attachment names are stable across majors.
+6. For an unsupported major, a reader SHALL report the declared major and that it is unsupported. It MAY expose the PDF pages or raw attachments with safe extraction names, but SHALL NOT claim conformance or import the record under the rules of a different major. A reader SHALL report a mismatch between the XMP and manifest majors as malformed and SHALL NOT import it.
 
 ### 12.6 CareBrief's importer *(informative)*
 
@@ -625,34 +624,11 @@ CareBrief's gates for this specification:
 
 ---
 
-## Appendix A. Changes from version 1 *(informative)*
+## Appendix A. Versioning policy *(informative)*
 
-| Area | Version 1 | Version 2 |
-|---|---|---|
-| Name | Portable Prompt PDF | Portable Patient PDF |
-| Header | `%PDF-1.3` in practice | `%PDF-1.7` |
-| Namespace | `urn:carebrief:v1:`, prefix `cb` | `urn:ppp:pdfa:PatientDocument:2p0#`, prefix `ppp` |
-| Attachment names | `carebrief-fhir.json`, `carebrief-payload.json`, `carebrief-redaction.json` | `ppp-data.fhir.json`, `ppp-manifest.json`, `ppp-redaction.json` |
-| Format notice | None | Every generated page links to the About and Reading pages (5.8) |
-| Data file type | `application/json` in practice | `application/fhir+json` |
-| Relationships | Manifest `Source`, data `Data` | Manifest `Supplement`, data `Data` |
-| Data file shape | A `collection` of whatever the exporter emits | An International Patient Summary document |
-| What the file carries | The whole record, whatever the audience | A composition the sender chooses, described on the page |
-| Manifest | `voice`, `healthStory`, `extractedEntities` | `audience`, `composition`, `data`, `redaction`, `sourceDocuments`, `provenance`: facts about the PDF only. The story, the sender and what each document is live in the data file only. |
-| Source carriage | `redactionStatus` | `carriage`, including `cited-only` |
-| Source names | The document's own name | A generated name; the original as display text |
-| Sender | Always the patient | The patient or a proxy |
-| Digests in the XMP | Three, as placeholders patched after assembly | None. The manifest holds the data file's and the redaction manifest's. |
-| Source document digest | None | SHA-1 in its DocumentReference |
-| Redaction manifest | Version 2, stable patient id | Version 3, per-export reference; no shared identifier, digest or exact timestamp anywhere in a redacted file |
-| Short names | Names under four letters left unredacted | The patient's own names redacted at any length, in human-readable text only |
-| Blocked style | The same as labeled | A uniform mark, `[redacted]` |
-| Redacted source text | Read from the PDF's text layer | Text-layer spelling, kept only where recognition of the rendered page confirms it |
-| Cover title | The format's name | A title for the reader |
-| Page voice | Second-person commands in the AI voice | First-person description |
-| Detection | Byte search | Parsing |
-| Digest match | "Verified" | "The data attachments match the checksums stored in this file"; pages not checked |
-| Audiences | Five, including `app-to-app` | Four; `app-to-app` removed |
+PPP 1 is the first public format. Drafts may change before the specification is stable. After that, compatible clarifications and optional additions stay within the same major. A change that requires different interpretation or changes a safety guarantee needs a new major and interoperability fixtures.
+
+Library versions are independent of the format version. FHIR and PDF/A retain their own version identifiers.
 
 ## Appendix B. Questions the earlier documents left open *(informative)*
 
@@ -661,7 +637,7 @@ CareBrief's gates for this specification:
 | How many audiences? | Four known ids: `ai-assistant`, `clinician`, `family-member`, `care-recipient`. Writers may define others. |
 | How many source documents? | The format sets no limit. CareBrief 1.0 offers one per share. |
 | Is web generation in scope? | Yes. The web writer follows this specification and gates the web app's next deploy, not CareBrief 1.0. |
-| Is tagging required? | Not in version 2 (5.7). |
+| Is tagging required? | Not in version 1 (5.7). |
 | Is this the cross-device or backup format? | No. Moving a whole record between a person's devices uses local peer sync or a backup package. A Portable Patient PDF is the shareable asset. |
 | Is the Windows Adobe Reader check automated? | No. It is part of a hands-on viewer checklist run before each release. |
 
@@ -685,7 +661,7 @@ CareBrief's gates for this specification:
 >
 > Any PDF tool that lists attachments can open the data. Nothing is lost when the attachments are missing: the pages carry the same information as text.
 >
-> Format: Portable Patient PDF, version 2. https://portable-patient-pdf.github.io/spec/2/
+> Format: Portable Patient PDF, version 1. https://portable-patient-pdf.github.io/spec/1/
 
 A proxy's block opens with whose record it is, for example: "I made this document for my father, John Tester. It is his health record."
 

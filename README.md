@@ -2,13 +2,13 @@
 
 Portable Patient PDF puts a readable health summary and its underlying FHIR record in one file. The sender chooses what to include and who receives it.
 
-- [Version 2 draft specification and schemas](spec/PPP-SPEC-v2.md)
+- [PPP 1 draft specification and schemas](spec/PPP-SPEC-v1.md)
 - [About the format](https://portable-patient-pdf.github.io/about/)
 - [How to read a Portable Patient PDF](https://portable-patient-pdf.github.io/read/)
 
 ## Implementation architecture
 
-Portable Patient PDF is a file format. Any language can implement it. The specification and schemas are available here today. The reusable implementations and conformance kit are planned.
+Portable Patient PDF is a file format. Any language can implement it. PPP 1 is our first format draft. We welcome feedback, independent implementations, and interoperability reports. The reusable implementations and conformance kit are planned.
 
 | Runtime | Planned package | Why it exists |
 |---|---|---|
