@@ -3,6 +3,8 @@
 from hashlib import sha256
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -20,7 +22,8 @@ class ReaderTests(unittest.TestCase):
     def fixture(self, *, major: int = 1, xmp_major: int | None = 1,
                 data: bytes = b'{"resourceType":"Bundle","type":"document"}',
                 digest: str | None = None, style: str = "original",
-                redaction: bytes | None = None, include_manifest: bool = True) -> None:
+                redaction: bytes | None = None, include_manifest: bool = True,
+                encrypted: bool = False) -> None:
         with pikepdf.new() as pdf:
             pdf.add_blank_page()
             if include_manifest:
@@ -43,7 +46,9 @@ class ReaderTests(unittest.TestCase):
                 pdf.Root.Metadata = pdf.make_stream(xmp.encode())
                 pdf.Root.Metadata.Type = pikepdf.Name.Metadata
                 pdf.Root.Metadata.Subtype = pikepdf.Name.XML
-            pdf.save(self.path, fix_metadata_version=False)
+            encryption = pikepdf.Encryption(owner="fixture-owner", user="") if encrypted else False
+            pdf.save(self.path, fix_metadata_version=False, encryption=encryption,
+                     object_stream_mode=pikepdf.ObjectStreamMode.generate)
 
     def test_original(self) -> None:
         self.fixture()
@@ -62,6 +67,21 @@ class ReaderTests(unittest.TestCase):
         self.fixture(include_manifest=False)
         with self.assertRaisesRegex(PPPError, "Missing PPP manifest"):
             read(self.path)
+
+    def test_file_with_empty_user_password(self) -> None:
+        self.fixture(encrypted=True)
+        self.assertEqual(read(self.path).report.data_digest, "match")
+
+    def test_cli_extraction_and_verification(self) -> None:
+        self.fixture()
+        command = [sys.executable, "-m", "portable_patient_pdf"]
+        extract = subprocess.run([*command, "extract", str(self.path)], capture_output=True, check=True)
+        self.assertEqual(extract.stdout, read(self.path).data_bytes)
+
+        self.fixture(digest="0" * 64)
+        verify = subprocess.run([*command, "verify", str(self.path)], capture_output=True)
+        self.assertEqual(verify.returncode, 1)
+        self.assertEqual(json.loads(verify.stdout)["data_digest"], "mismatch")
 
     def test_digest_mismatch(self) -> None:
         self.fixture(digest="0" * 64)
