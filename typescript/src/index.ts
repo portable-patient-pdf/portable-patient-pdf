@@ -2,12 +2,10 @@ import { getDocument } from "#pdfjs";
 import type { PDFWorker } from "pdfjs-dist";
 import { SaxesParser } from "saxes";
 
-export const FORMAT_MAJOR = 1;
-const NAMESPACE = "urn:ppp:pdfa:PatientDocument#";
+import { DATA, FORMAT_MAJOR, MANIFEST, NAMESPACE, REDACTION } from "./format.js";
+
+export { FORMAT_MAJOR };
 const SECURITY_SYSTEM = "http://terminology.hl7.org/CodeSystem/v3-ObservationValue";
-const MANIFEST = "ppp-manifest.json";
-const DATA = "ppp-data.fhir.json";
-const REDACTION = "ppp-redaction.json";
 
 export type DigestStatus = "match" | "mismatch" | "malformed" | "unchecked";
 export type JsonObject = Record<string, unknown>;

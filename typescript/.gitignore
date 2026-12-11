@@ -1,3 +1,5 @@
 node_modules/
 dist/
 *.tgz
+.qpdf-build/
+vendor/qpdf-wasm/
