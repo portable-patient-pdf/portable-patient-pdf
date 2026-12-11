@@ -12,11 +12,12 @@ Portable Patient PDF is a file format. Any language can implement it. The specif
 
 | Runtime | Planned package | Why it exists |
 |---|---|---|
-| Swift on iOS and macOS | Reader, writer, redaction and validation | CareBrief needs to generate and inspect PDFs on-device. Native rendering and a bundled qpdf library keep the PDF pipeline usable in the shipping iOS app. |
 | TypeScript in browsers and Node.js | Reader, writer, redaction and validation | Web apps can generate and inspect files in the browser. The same package can support command-line and agent workflows in Node.js. PDF assembly uses qpdf compiled to WebAssembly. |
 | Python | Reader and checker | Python is a natural fit for extracting the attachments, checking fixity and consuming the FHIR record in scripts and data workflows. |
 
-The Swift and TypeScript packages share the file contract and synthetic conformance fixtures. Each runs in its own runtime. A writer takes an already structured FHIR bundle, manifest inputs and source documents. The CareBrief app creates those inputs and owns its clinical extraction, classification, enrichment and record-to-FHIR mapping.
+CareBrief uses Swift on iOS and macOS and checks its output against the same file contract and conformance fixtures. The public packages are TypeScript and Python. A writer takes an already structured FHIR bundle, manifest inputs and source documents. The CareBrief app creates those inputs and owns its clinical extraction, classification, enrichment and record-to-FHIR mapping.
+
+The public TypeScript release includes the redaction engine. The source, documented rules and limits, synthetic examples, and leak checks let anyone audit what a given redaction style does.
 
 A Python-only implementation is a reasonable choice for a server or CLI tool. It can implement the same reader, writer and redaction contract. Teams writing files should validate their outputs against the shared conformance checks, including PDF/A and the rules for redacted content. The planned Python package here focuses on reading and checking.
 
