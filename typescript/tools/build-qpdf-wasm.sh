@@ -203,6 +203,7 @@ EXPORTED_FUNCTIONS='[
 "_qpdf_set_compress_streams",
 "_qpdf_set_newline_before_endstream",
 "_qpdf_set_deterministic_ID",
+"_qpdf_force_pdf_version",
 "_qpdf_make_indirect_object",
 "_qpdf_oh_is_null",
 "_qpdf_oh_make_direct",
