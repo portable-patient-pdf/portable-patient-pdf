@@ -30,7 +30,7 @@ const module = await createModule();
 const pdf = await assemblePreparedPDF(module, input);
 assert.deepEqual(await assemblePreparedPDF(module, input), pdf);
 assert.equal(new TextDecoder().decode(pdf.slice(0, 8)), "%PDF-1.7");
-const record = await readPPP(pdf);
+const record = await readPPP(pdf, { trustedPDFJS: true });
 assert.equal(record.dataDigest, "match");
 assert.deepEqual(record.dataBytes, bytes);
 await writeFile(output, pdf, { flag: "wx" });

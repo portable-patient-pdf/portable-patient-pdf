@@ -32,6 +32,8 @@ export interface ReadOptions {
     worker?: PDFWorker;
     /** Provide the pinned qpdf module for bounded stream decompression. */
     qpdf?: QPDFModule;
+    /** Explicit opt-in for trusted PDFs when the bounded backend is unavailable. */
+    trustedPDFJS?: true;
 }
 
 export interface PatientPDF {
@@ -55,6 +57,29 @@ function object(value: unknown): JsonObject | undefined {
         ? value as JsonObject : undefined;
 }
 
+// Input has already passed JSON.parse. Read just structural tokens and
+// decode property names, so a name escaped in one occurrence still matches.
+function rejectDuplicateKeys(text: string): void {
+    const token = /"(?:[^"\\]|\\[\s\S])*"|[{}\[\]]/g;
+    const frames: (Set<string> | null)[] = [];
+    for (const match of text.matchAll(token)) {
+        const raw = match[0];
+        if (raw === "{") frames.push(new Set());
+        else if (raw === "[") frames.push(null);
+        else if (raw === "}" || raw === "]") frames.pop();
+        else {
+            const keys = frames.at(-1);
+            if (!keys) continue;
+            let after = match.index + raw.length;
+            while (/\s/u.test(text[after] ?? "")) after++;
+            if (text[after] !== ":") continue;
+            const key: string = JSON.parse(raw);
+            if (keys.has(key)) throw new PPPError("JSON contains a duplicate key.");
+            keys.add(key);
+        }
+    }
+}
+
 function jsonObject(bytes: Uint8Array, limits: Limits): JsonObject {
     if (bytes.byteLength > limits.jsonBytes) throw new PPPError("JSON attachment is too large.");
     let depth = 0;
@@ -74,9 +99,14 @@ function jsonObject(bytes: Uint8Array, limits: Limits): JsonObject {
     }
 
     try {
-        const result = object(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
-        if (result) return result;
-    } catch {
+        const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        const result = object(JSON.parse(text));
+        if (result) {
+            rejectDuplicateKeys(text);
+            return result;
+        }
+    } catch (error) {
+        if (error instanceof PPPError) throw error;
         throw new PPPError("Invalid JSON attachment.");
     }
     throw new PPPError("Expected an object in the JSON attachment.");
@@ -199,6 +229,10 @@ export async function readPPP(bytes: Uint8Array, options: ReadOptions = {}): Pro
             if (error instanceof PPPError) throw error;
             throw new PPPError("Could not read bounded PDF.", { cause: error });
         }
+    }
+
+    if (options.trustedPDFJS !== true) {
+        throw new PPPError("Supply the bounded qpdf reader, or explicitly opt in to PDF.js for a trusted PDF.");
     }
 
     // PDF.js can transfer the backing buffer to its worker. Keep the caller's bytes intact.

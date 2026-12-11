@@ -7,7 +7,7 @@ window.runPPPTest = async () => {
     });
     try {
         const bytes = new Uint8Array(await (await fetch("/original.pdf")).arrayBuffer());
-        const record = await readPPP(bytes, { worker });
+        const record = await readPPP(bytes, { worker, trustedPDFJS: true });
         return [record.major, record.dataDigest, record.bundle.resourceType];
     } finally {
         worker.destroy();

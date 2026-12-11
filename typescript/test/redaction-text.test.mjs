@@ -78,3 +78,22 @@ test("structured redaction rewrites references and removes original source bytes
     assert.equal(first.bundle.entry[2].resource.description, "Source 1: document, 2025-11");
     assert.doesNotMatch(JSON.stringify(first.bundle), /Eva|old-|private-record|c2VjcmV0|eva-original|1930/);
 });
+
+test("handles free text, text-only names, typed instants, and modifiers", async () => {
+    const { redactStructuredRecord } = await import("../dist/redact-record.js");
+    const bundle = { resourceType: "Bundle", type: "document", entry: [
+        { fullUrl: "composition", resource: { resourceType: "Composition", title: "Casey summary" } },
+        { fullUrl: "patient", resource: { resourceType: "Patient", name: [{ text: "Casey Rivera" }] } },
+        { fullUrl: "report", resource: { resourceType: "DiagnosticReport", conclusion: "Rivera has a result" } },
+        { fullUrl: "observation", resource: { resourceType: "Observation", effectiveInstant: "2025-01-03T12:09:01Z" } },
+    ] };
+    const known = (await import("../dist/protected-values.js")).collectProtectedEntries(bundle);
+    const transform = createTextRedactor("blocked", known);
+    const result = redactStructuredRecord(bundle, transform, "blocked", "2026-12-11T12:00:00Z").bundle;
+    assert.equal(result.entry[0].resource.title, "[redacted] summary");
+    assert.equal(result.entry[2].resource.conclusion, "[redacted] has a result");
+    assert.deepEqual(result.entry[3].resource.effectivePeriod, { start: "2025-01", end: "2025-01" });
+    assert.equal(result.entry[3].resource.effectiveInstant, undefined);
+    bundle.entry[3].resource.modifierExtension = [{ url: "https://example.test/modifier", valueBoolean: true }];
+    assert.throws(() => redactStructuredRecord(bundle, transform, "blocked", "2026-12-11T12:00:00Z"), /modifier extensions/);
+});

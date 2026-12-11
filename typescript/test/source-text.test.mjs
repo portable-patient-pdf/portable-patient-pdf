@@ -31,3 +31,12 @@ test("the independent read-back scanner recognizes an unseen one-edit name varia
     assert.equal(auditScannedNameText("Patient: Valecrests", ["Valecrest"]), true);
     assert.equal(auditScannedNameText("Glucose normal", ["Valecrest"]), false);
 });
+
+test("recognizes split birth date separators and letter-only record numbers", () => {
+    const visible = ["MRN:", "ABC", "DOB:", "17", "/", "03", "/", "1985"]
+        .map((text, index) => word(text, 0.1 + index * 0.1));
+    assert.deepEqual(verifiedSourceText([{ visible, layer: visible }], 1, [])?.findings, [
+        { text: "17 / 03 / 1985", category: "date_of_birth" }, { text: "ABC", category: "mrn" },
+    ]);
+    assert.equal(verifiedSourceText([{ visible: [word("DOB:", 0.1), word("UNKNOWN", 0.2)] }], 1, []), undefined);
+});

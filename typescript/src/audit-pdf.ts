@@ -15,15 +15,14 @@ const textOperators = new Set<number>([
     OPS.nextLineSetSpacingShowText, OPS.setFillRGBColor, OPS.setStrokeRGBColor,
 ]);
 
-const human = new Set([
-    "div", "display", "text", "title", "description", "note", "given", "family",
-    "prefix", "suffix", "line", "city", "postalCode", "value", "valueString", "displayName", "name",
-]);
+// The audit errs toward coverage. Skip only specific machine fields.
+const machine = new Set(["id", "resourceType", "fullUrl", "reference", "code", "system", "unit",
+    "url", "valueCode", "profile", "profileVersion", "sha256", "attachmentName", "manifestFileName"]);
 const digest = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i;
 
 function decodedJSON(value: unknown, surfaces: string[], key = "", humanParent = false): void {
     if (typeof value === "string") {
-        if (humanParent || human.has(key) || digest.test(value)) surfaces.push(value);
+        if (humanParent || !machine.has(key) || digest.test(value)) surfaces.push(value);
         if (key === "div") {
             const parser = new SaxesParser({ xmlns: true });
             const parts: string[] = [];
@@ -120,6 +119,10 @@ export async function auditRedactedPDF(
             if (await page.getStructTree()) throw new Error("Tagged pages are unsupported in this audit profile.");
             for (const annotation of await page.getAnnotations()) {
                 if (annotation.subtype !== "Link") throw new Error("Unexpected annotation in a redacted share.");
+                for (const key of ["titleObj", "contentsObj"]) {
+                    const decoded = annotation[key]?.str;
+                    if (typeof decoded === "string") pages.push(decoded);
+                }
                 for (const key of ["title", "contents", "url", "unsafeUrl"]) {
                     const value = annotation[key];
                     if (typeof value !== "string") continue;

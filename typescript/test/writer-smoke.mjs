@@ -54,7 +54,7 @@ try {
     const pdf = await writeOriginalPPP(input, runtime);
     assert.deepEqual(await writeOriginalPPP(input, runtime), pdf);
     assert.equal(validations, 2);
-    const result = await readPPP(pdf);
+    const result = await readPPP(pdf, { qpdf });
     assert.deepEqual(result.dataBytes, fhir);
     assert.equal(result.dataDigest, "match");
     assert.equal(result.redacted, false);

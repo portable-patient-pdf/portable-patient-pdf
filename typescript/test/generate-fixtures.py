@@ -37,3 +37,7 @@ for name, major, xmp_major, digest, style in [
 with pikepdf.open(TARGET / "original.pdf") as pdf:
     pdf.attachments["ppp-data.fhir.json"] = b'{"resourceType":"Bundle","text":"' + b"x" * 65536 + b'"}'
     pdf.save(TARGET / "oversized.pdf", compress_streams=True)
+
+with pikepdf.open(TARGET / "original.pdf") as pdf:
+    pdf.attachments["ppp-manifest.json"] = br'{"schemaVersion":1,"schema\u0056ersion":2}'
+    pdf.save(TARGET / "duplicate-key.pdf")

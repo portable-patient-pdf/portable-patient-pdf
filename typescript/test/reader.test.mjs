@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { readPPP } from "portable-patient-pdf";
+import { readPPP as readUntrusted } from "portable-patient-pdf";
 
+const readPPP = (bytes, options) => readUntrusted(bytes, { ...options, trustedPDFJS: true });
 const fixture = name => readFile(new URL(`./fixtures/${name}.pdf`, import.meta.url));
 
 test("reads a structured PPP file and preserves the caller's bytes", async () => {
@@ -35,4 +36,12 @@ test("enforces file, attachment, JSON byte and depth limits", async () => {
     await assert.rejects(readPPP(input, { limits: { attachmentCount: 1 } }), /attachment count/);
     await assert.rejects(readPPP(input, { limits: { jsonBytes: 20 } }), /JSON attachment is too large/);
     await assert.rejects(readPPP(input, { limits: { jsonDepth: 1 } }), /nesting limit/);
+});
+
+test("requires the bounded backend unless the input is explicitly trusted", async () => {
+    await assert.rejects(readUntrusted(await fixture("original")), /bounded qpdf reader/);
+});
+
+test("rejects equivalent escaped duplicate keys", async () => {
+    await assert.rejects(readPPP(await fixture("duplicate-key")), /duplicate key/);
 });

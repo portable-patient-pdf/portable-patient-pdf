@@ -16,7 +16,7 @@ const encode = new TextEncoder();
 const secret = "Synthetic Canarian";
 const known = [secret];
 
-function prepared(text) {
+function prepared(text, annotation) {
     const literal = text.replace(/[\\()]/g, "\\$&").replace(/[^\x20-\x7e]/g,
         value => "\\" + value.charCodeAt(0).toString(8).padStart(3, "0"));
     const stream = `BT /F1 12 Tf 72 720 Td (${literal}) Tj ET\n`;
@@ -27,13 +27,17 @@ function prepared(text) {
         "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
         `<< /Length ${stream.length} >>\nstream\n${stream}endstream`,
     ];
+    if (annotation) {
+        objects[2] = objects[2].replace(" /Contents", " /Annots [6 0 R] /Contents");
+        objects.push(`<< /Type /Annot /Subtype /Link /Rect [72 700 200 720] /F 4 /Contents (${annotation}) /A << /S /URI /URI (https://portable-patient-pdf.github.io/about/) >> >>`);
+    }
     let body = "%PDF-1.7\n";
     const offsets = objects.map((object, i) => {
         const offset = body.length;
         body += `${i + 1} 0 obj\n${object}\nendobj\n`;
         return String(offset).padStart(10, "0") + " 00000 n \n";
     });
-    return encode.encode(body + `xref\n0 6\n0000000000 65535 f \n${offsets.join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${body.length}\n%%EOF\n`);
+    return encode.encode(body + `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.join("")}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${body.length}\n%%EOF\n`);
 }
 
 async function digest(bytes) {
@@ -56,7 +60,7 @@ async function fixture(style, leak) {
     const entry = (name, bytes, relationship, contentType) => ({ name, bytes, relationship, contentType, description: name });
     return assemblePreparedPDF(qpdf, {
         ...metadata, xmp: buildXMP(metadata), pdfDate: "D:20261211120000Z", iccProfile,
-        pages: prepared(leak === "page" ? secret : safe),
+        pages: prepared(leak === "page" ? secret : safe, leak === "annotation" ? secret : undefined),
         attachments: [
             entry("ppp-data.fhir.json", data, "Data", "application/fhir+json"),
             entry("ppp-manifest.json", manifest, "Supplement", "application/json"),
@@ -69,7 +73,7 @@ for (const style of ["blocked", "labeled", "aliased"]) {
     assert.deepEqual(await auditRedactedPDF(await fixture(style), known, qpdf), []);
 }
 for (const [surface, expected] of [
-    ["page", ["pages"]], ["metadata", ["info", "xmp"]], ["data", ["data"]], ["manifest", ["manifest"]],
+    ["page", ["pages"]], ["annotation", ["pages"]], ["metadata", ["info", "xmp"]], ["data", ["data"]], ["manifest", ["manifest"]],
 ]) {
     assert.deepEqual(await auditRedactedPDF(await fixture("blocked", surface), known, qpdf), expected);
 }

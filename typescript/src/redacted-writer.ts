@@ -143,7 +143,8 @@ export async function writeRedactedPPP(input: RedactedShare, runtime: WriterRunt
     const serialized = stableJSON(manifest);
     if (!validateManifest(JSON.parse(serialized))) throw new TypeError("Writer inputs do not match the PPP 1 manifest schema.");
     const output = await assemblePreparedPDF(runtime.qpdf, {
-        pages, xmp, iccProfile, title, creator, producer, minimumPageCount: 1,
+        pages, xmp, iccProfile, title, creator, producer,
+        minimumPageCount: sourceDocuments.reduce((max, source) => Math.max(max, source.lastPage ?? 0), 1),
         pdfDate: "D:" + generatedAt.slice(0, 19).replace(/\D/g, "") + "Z",
         attachments: [
             { name: DATA, bytes: document, contentType: "application/fhir+json", relationship: "Data",

@@ -72,7 +72,7 @@ export function collectProtectedEntries(
             const name = object(item);
             if (!name) continue;
             add(name.text, "patient_name");
-            const parts = [name.family, ...items(name.given), ...items(name.prefix), ...items(name.suffix)];
+            const parts = [name.text, name.family, ...items(name.given), ...items(name.prefix), ...items(name.suffix)];
             for (const value of parts) {
                 if (typeof value !== "string") continue;
                 add(value, "patient_name");

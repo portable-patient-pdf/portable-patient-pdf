@@ -4,12 +4,15 @@ This preview exposes the PPP 1 JSON reader as JavaScript with TypeScript declara
 
 ```js
 import { readPPP } from "portable-patient-pdf";
+import createQpdf from "portable-patient-pdf/qpdf";
 
-const result = await readPPP(pdfBytes);
+const qpdf = await createQpdf();
+
+const result = await readPPP(pdfBytes, { qpdf });
 console.log(result.major, result.redacted, result.dataDigest);
 ```
 
-For browsers, configure a PDF.js worker for the matching `pdfjs-dist` version and pass it as `readPPP(bytes, { worker })`, or configure PDF.js's worker source before calling the reader. The included browser smoke test opens a synthetic PPP using a real worker in Chromium.
+For the explicitly trusted PDF.js preview path, configure a PDF.js worker for the matching `pdfjs-dist` version and pass it as `readPPP(bytes, { worker, trustedPDFJS: true })`, or configure PDF.js's worker source before calling the reader. The included browser smoke test opens a synthetic PPP using a real worker in Chromium.
 
 Use the reader with files from sources you trust while parser isolation and bounded decompression are in development. File size and attachment count are checked before requesting attachment bytes. The PDF.js adapter checks JSON size after PDF.js decodes the stream. Digests only compare attachment bytes with the checksums stored in the same file.
 
@@ -24,7 +27,7 @@ If the Python reader is also installed, compare the two packages with `node node
 `writeOriginalPPP(input, runtime)` assembles an original-style share. Supply the exact UTF-8 bytes of an IPS FHIR document, a prepared PDF with the PPP page notices and any inline source pages, and an sRGB ICC profile. For embedded originals, supply the source bytes and reference their generated `source-N.ext` names and SHA-1 digests in the FHIR DocumentReferences.
 
 `runtime.qpdf` is the initialized module from the [pinned WASM build](tools/README.md).
-Run `npm run build:qpdf` before packing a full tarball. It includes the
+Run `npm run build:qpdf` followed by `npm run pack:release` for a full tarball. The release pack command refuses missing runtime files or notices. It includes the
 factory at `portable-patient-pdf/qpdf`, its WASM asset, and the upstream
 notices. A reader-only tarball can still be built without the WASM toolchain. `runtime.validateOutput` must reject PDFs that fail the final PDF/A and share-specific checks. The writer validates the manifest schema and checks the Bundle's document structure, source references, and checksums. Full IPS validation and review of the prepared page content belong in the caller's conformance workflow.
 

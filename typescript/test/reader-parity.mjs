@@ -9,7 +9,7 @@ const python = process.argv[2];
 if (!python) throw new Error("Usage: node reader-parity.mjs <python-with-portable-patient-pdf>");
 for (const name of ["original", "redacted", "mismatch"]) {
     const file = fileURLToPath(new URL(`./fixtures/${name}.pdf`, import.meta.url));
-    const ts = await readPPP(await readFile(file));
+    const ts = await readPPP(await readFile(file), { trustedPDFJS: true });
     const py = JSON.parse(execFileSync(python, ["-m", "portable_patient_pdf", "inspect", file], { encoding: "utf8" }));
     assert.deepEqual(
         [ts.major, ts.redacted, ts.attachmentCount, ts.dataDigest, ts.redactionDigest],

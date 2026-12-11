@@ -20,3 +20,17 @@ No code or distributions have been published from this work. These are review fi
 - The source evidence API is an integration boundary. Callers supply word boxes from a renderer and OCR engine in the same page coordinate system. This package does not currently bundle an OCR engine or authenticate external evidence.
 - The post-write audit refuses tagged pages, outlines, opaque data, and PDF graphics outside the supported text renderer. A broader renderer or attachment surface needs a corresponding independent audit.
 - Review the bundled WASM notices and the local specification wording before public distribution. All edits and distribution testing remain local.
+
+## Independent review follow-up
+
+The Compound Engineering review of local commit `09d08f9` found ten actionable
+issues. Five were high priority. The follow-up patch covers all ten: redaction
+and audit coverage for FHIR text, name parts and Link annotations; refusal of
+unsupported FHIR modifiers; OCR-split source identifiers; valid observation time
+types; actual source page bounds; duplicate-key enforcement; default reader
+bounds; and a separate installed writer-artifact CI job.
+
+The checked local release tarball passed Node, Chromium, Python parity, qpdf,
+veraPDF, and pinned HL7 verification. The new writer CI command ran locally in
+Node and Chromium, including its structural writer tests. The hosted workflow
+has not run on the unpublished changes.

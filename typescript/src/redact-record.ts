@@ -13,7 +13,7 @@ const resourceKinds = new Set([
 const omitted = new Set(["identifier", "contained", "extension", "modifierExtension",
     "address", "telecom", "contact", "photo", "data", "hash", "valueBase64Binary", "issued", "lastUpdated",
     "implicitRules", "link", "signature", "__proto__", "constructor", "prototype"]);
-const textFields = new Set(["display", "text", "title", "description", "valueString", "given",
+const textFields = new Set(["display", "text", "title", "description", "valueString", "conclusion", "patientInstruction", "instruction", "additionalInstruction", "given",
     "family", "prefix", "suffix", "name"]);
 const dateString = /^\d{4}-\d{2}(?:-\d{2}(?:T.*)?)?$/;
 const masked = () => ({ extension: [{ url: r4NullFlavor, valueCode: "masked" }] });
@@ -80,6 +80,9 @@ export function redactStructuredRecord(
         if (map) {
             const result: JsonObject = Object.create(null);
             for (const [field, child] of Object.entries(map)) {
+                if (field === "modifierExtension" && !(Array.isArray(child) && child.length === 0)) {
+                    throw new TypeError("FHIR modifier extensions require explicit redaction support.");
+                }
                 if (omitted.has(field) || field.startsWith("_") || field === "id" || field === "div") continue;
                 if (field === "text" && narrative(child)) {
                     result[field] = plainNarrative(String(object(child)?.div), redact);
@@ -131,13 +134,14 @@ export function redactStructuredRecord(
                 output.birthDate = String(year).padStart(4, "0");
             } else output._birthDate = masked();
         }
-        if (kind === "Observation" && typeof output.effectiveDateTime === "string"
-            && /^\d{4}-\d{2}$/.test(output.effectiveDateTime)) {
+        const effective = output.effectiveDateTime ?? output.effectiveInstant;
+        if (kind === "Observation" && typeof effective === "string" && /^\d{4}-\d{2}$/.test(effective)) {
             // Preserve the known month without inventing a day. The R4
             // vital-sign rule requires day precision for a dateTime, so carry
             // the explicit month interval and disclose the precision.
-            const month = output.effectiveDateTime;
+            const month = effective;
             delete output.effectiveDateTime;
+            delete output.effectiveInstant;
             output.effectivePeriod = { start: month, end: month };
             const notes = Array.isArray(output.note) ? output.note : [];
             output.note = [...notes, { text: `Observation date coarsened to month: ${month}` }];

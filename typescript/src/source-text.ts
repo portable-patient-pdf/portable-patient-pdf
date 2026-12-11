@@ -19,8 +19,8 @@ interface Finding {
 }
 
 const sourcePatterns: readonly [IdentifyingCategory, RegExp][] = [
-    ["date_of_birth", /\b(?:D\.?O\.?B\.?|birth date|date of birth)\s*[:#-]?\s*(\d{1,4}[-/.]\d{1,2}[-/.]\d{2,4}|\d{1,2}\s+[a-z]{3,9}\s+\d{4}|[a-z]{3,9}\s+\d{1,2},?\s+\d{4})/giu],
-    ["mrn", /\b(?:MRN|medical record(?: number)?|record(?: number| no\.| id))\s*[:#-]?\s*([a-z0-9][a-z0-9-]*\d[a-z0-9-]*|\d[a-z0-9-]{2,})/giu],
+    ["date_of_birth", /\b(?:D\.?O\.?B\.?|birth date|date of birth)\s*[:#-]?\s*(\d{1,4}\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{2,4}|\d{1,2}\s+[a-z]{3,9}\s+\d{4}|[a-z]{3,9}\s+\d{1,2},?\s+\d{4})/giu],
+    ["mrn", /\b(?:MRN|medical record(?: number)?|record(?: number| no\.| id))\s*[:#-]?\s*([a-z0-9][a-z0-9-]*)/giu],
     ["insurance_id", /\b(?:member|policy|group)\s*(?:(?:number|no\.|id)\s*[:#-]?|[:#])\s*([a-z0-9][a-z0-9-]*)/giu],
     ["account_number", /\b(?:account|acct)\s*(?:(?:number|no\.|id)\s*[:#-]?|[:#])\s*([a-z0-9][a-z0-9-]*)/giu],
     ["ssn", /(?<!\d)(\d{3}[- ]\d{2}[- ]\d{4})(?!\d)/gu],
@@ -113,9 +113,17 @@ export function verifiedSourceText(
             }
         }
         const line = words.join(" ").replace(/\s+/gu, " ");
+        const foundLabels = new Set<number>();
         for (const [category, pattern] of sourcePatterns) {
-            for (const match of line.matchAll(pattern)) findings.push({ text: match[1], category });
+            for (const match of line.matchAll(pattern)) {
+                findings.push({ text: match[1], category });
+                foundLabels.add(match.index);
+            }
         }
+        // A recognized label with no understood value is incomplete OCR
+        // evidence. Withhold the page rather than emit its guessed value.
+        const sensitiveLabel = /\b(?:D\.?O\.?B\.?|birth date|date of birth|MRN|medical record(?: number)?|record(?: number| no\.| id)|(?:member|policy|group)\s*(?:number|no\.|id)|account(?:\s*(?:number|no\.|id))?|acct)\s*[:#]/giu;
+        if ([...line.matchAll(sensitiveLabel)].some(label => !foundLabels.has(label.index))) return undefined;
         text.push(line);
     }
     return { text, findings };

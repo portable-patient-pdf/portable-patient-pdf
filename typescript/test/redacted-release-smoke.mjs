@@ -9,6 +9,7 @@ import { fixtureRenderer } from "./fixture-renderer.mjs";
 import { readPPP } from "portable-patient-pdf";
 import { writeRedactedPPP } from "portable-patient-pdf";
 
+const structuralOnly = process.env.PPP_STRUCTURAL_SMOKE_ONLY === "1";
 const [factory, profile, fontFile] = process.argv.slice(2);
 if (!fontFile) throw new Error("Usage: node redacted-release-smoke.mjs <qpdf.mjs> <sRGB.icc> <NotoSans-Regular.ttf>");
 const { default: makeQPDF } = await import(pathToFileURL(resolve(factory)));
@@ -50,7 +51,7 @@ try {
             async validateOutput(bytes) {
                 await writeFile(file, bytes);
                 execFileSync("qpdf", ["--check", file]);
-                assert.match(execFileSync("verapdf", ["--format", "text", "--flavour", "3b", file], { encoding: "utf8" }), /^PASS\b/m);
+                if (!structuralOnly) assert.match(execFileSync("verapdf", ["--format", "text", "--flavour", "3b", file], { encoding: "utf8" }), /^PASS\b/m);
             },
         });
         const read = await readPPP(result, { qpdf });
@@ -60,7 +61,7 @@ try {
         assert.equal(read.redactionDigest, "match");
         assert.equal(read.dataDigest, "match");
         assert.equal(read.redaction.style, style);
-        console.log(`PASS — ${style} redaction passed PDF/A and final-byte audit`);
+        console.log(`PASS — ${style} redaction passed ${structuralOnly ? "qpdf structural checks" : "PDF/A"} and final-byte audit`);
         const word = (text, x) => ({ text, box: { x, y: 0.2, width: 0.09, height: 0.08 } });
         const visible = [word("MRN:", 0.1), word("R-986124", 0.2), word("Glucose", 0.4)];
         const verified = await writeRedactedPPP({
@@ -77,10 +78,19 @@ try {
             qpdf,
             async validateOutput(bytes) {
                 await writeFile(file, bytes);
-                assert.match(execFileSync("verapdf", ["--format", "text", "--flavour", "3b", file], { encoding: "utf8" }), /^PASS\b/m);
+                if (!structuralOnly) assert.match(execFileSync("verapdf", ["--format", "text", "--flavour", "3b", file], { encoding: "utf8" }), /^PASS\b/m);
             },
         });
         assert.equal((await readPPP(verified, { qpdf })).manifest.sourceDocuments[0].carriage, "text-only");
+        await assert.rejects(writeRedactedPPP({
+            ...base, style,
+            async render(context) {
+                const output = await base.render(context);
+                return { ...output, sourceNotices: {
+                    [context.sources[0].resource]: { firstPage: 2, lastPage: 2 },
+                } };
+            },
+        }, { qpdf, async validateOutput() {} }), /does not contain the declared pages/);
         const unverified = await writeRedactedPPP({
             ...base, style,
             sources: [{ ...base.sources[0], carriage: "text-only", evidence: [{ visible, layer: [] }] }],

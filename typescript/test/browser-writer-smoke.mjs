@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 
+const structuralOnly = process.env.PPP_STRUCTURAL_SMOKE_ONLY === "1";
 const [factory, wasm, profile, font] = process.argv.slice(2);
 if (!font) throw new Error("Usage: node browser-writer-smoke.mjs <qpdf.mjs> <qpdf.wasm> <sRGB.icc> <font.ttf>");
 const require = createRequire(import.meta.url);
@@ -53,9 +54,9 @@ try {
         const output = join(dir, `${style}.pdf`);
         await writeFile(output, new Uint8Array(content));
         execFileSync("qpdf", ["--check", output]);
-        assert.match(execFileSync("verapdf", ["--format", "text", "--flavour", "3b", output], { encoding: "utf8" }), /^PASS\b/m);
+        if (!structuralOnly) assert.match(execFileSync("verapdf", ["--format", "text", "--flavour", "3b", output], { encoding: "utf8" }), /^PASS\b/m);
     }
-    console.log("PASS — Chromium generated all four PPP styles with real workers and WASM; all passed PDF/A-3b");
+    console.log("PASS — Chromium generated all four PPP styles with real workers and WASM; all passed " + (structuralOnly ? "qpdf structural checks" : "PDF/A-3b"));
 } finally {
     await browser?.close();
     server.close();

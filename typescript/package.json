@@ -28,7 +28,8 @@
     "build": "node tools/compile-manifest-schema.mjs && tsc -p tsconfig.json",
     "test": "npm run build && node --test test/*.test.mjs",
     "prepack": "npm run build",
-    "build:qpdf": "tools/build-qpdf-wasm.sh && tools/stage-qpdf.sh"
+    "build:qpdf": "tools/build-qpdf-wasm.sh && tools/stage-qpdf.sh",
+    "pack:release": "node tools/pack-release.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "6.3.289",
