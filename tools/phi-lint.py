@@ -54,7 +54,12 @@ with TemporaryDirectory(prefix="ppp-phi-lint-") as temporary:
             candidates.add(("unexpected binary", name))
         for item in surfaces:
             for category, pattern in compiled.items():
-                if pattern.search(item):
+                for match in pattern.finditer(item):
+                    value = match[0].lower()
+                    if category == "email" and value.rsplit(b"@", 1)[-1].endswith(b".test"):
+                        continue
+                    if category == "US telephone number" and re.search(rb"555[ -]01[0-9]{2}$", value):
+                        continue
                     candidates.add((category, name))
 
 for category, name in sorted(candidates):

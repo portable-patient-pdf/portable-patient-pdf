@@ -18,7 +18,7 @@ const originalBundle = JSON.parse(new TextDecoder().decode(fhir));
 const render = async ({ title, notice, sources, bundle }) => {
     const patient = bundle.entry.find(row => row.resource.resourceType === "Patient").resource;
     return renderPage({ title, notice, sources, details: [
-        "Synthetic example. This limited summary contains a patient record.",
+        "Synthetic fixture. This limited summary contains a patient record.",
         "ppp-data.fhir.json contains the clinical record.",
         "ppp-manifest.json describes the attachments and their checksums.",
         ...(notice.includes("without redaction") ? [] : ["ppp-redaction.json describes the redaction applied."]),
