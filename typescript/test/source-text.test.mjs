@@ -40,3 +40,20 @@ test("recognizes split birth date separators and letter-only record numbers", ()
     ]);
     assert.equal(verifiedSourceText([{ visible: [word("DOB:", 0.1), word("UNKNOWN", 0.2)] }], 1, []), undefined);
 });
+
+test("finds source identifiers split across OCR boxes without consuming the next line", () => {
+    const visible = ["MRN:", "R", "-", "986124", "Glucose", "2026"]
+        .map((text, index) => ({ ...word(text, 0.1 + index * 0.1), lineBreakAfter: index === 3 }));
+    assert.deepEqual(verifiedSourceText([{ visible }], 1, [])?.findings, [
+        { text: "R - 986124", category: "mrn" },
+    ]);
+});
+
+test("redacts spaced digit groups and withholds a plausible identifier continuation", () => {
+    const visible = ["MRN:", "123", "456"].map((text, index) => word(text, 0.1 + index * 0.1));
+    assert.deepEqual(verifiedSourceText([{ visible }], 1, [], true)?.findings, [
+        { text: "123 456", category: "mrn" },
+    ]);
+    visible[1].lineBreakAfter = true;
+    assert.equal(verifiedSourceText([{ visible }], 1, [], true), undefined);
+});

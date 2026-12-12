@@ -8,6 +8,7 @@ import { redactStructuredRecord } from "./redact-record.js";
 import { createTextRedactor, type RedactionStyle } from "./redact-text.js";
 import { stableJSON, type OriginalShare, type WriterRuntime } from "./writer.js";
 import { verifiedSourceText, type SourcePageEvidence } from "./source-text.js";
+import type { SourcePDFRecognizer } from "./source-ocr.js";
 import { buildXMP } from "./xmp.js";
 
 type UnattachedShare = Omit<OriginalShare, "pages" | "sources" | "generatedAt">;
@@ -22,8 +23,10 @@ export interface RedactedShare extends UnattachedShare {
         digests: readonly string[];
         carriage: "cited-only" | "not-shown" | "text-only";
         evidence?: readonly SourcePageEvidence[];
+        /** Original bytes for local OCR. Supply either this or precomputed evidence. */
+        pdf?: Uint8Array<ArrayBuffer>;
     }[];
-    /** Receives only regenerated data, safe source labels, and audited text inputs. */
+    /** Receives only regenerated data, safe source labels, and redacted text inputs. */
     render(input: {
         title: string; bundle: JsonObject; style: RedactionStyle; notice: string;
         sources: readonly { resource: string; label: string; carriage: "cited-only" | "not-shown" | "text-only"; text?: readonly string[] }[];
@@ -35,6 +38,35 @@ async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
         byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+interface SourceFingerprints {
+    sha1: string;
+    sha256: string;
+    forms: string[];
+}
+
+async function fingerprints(bytes: Uint8Array<ArrayBuffer>): Promise<SourceFingerprints> {
+    const [sha1Bytes, sha256Bytes] = await Promise.all([
+        crypto.subtle.digest("SHA-1", bytes), crypto.subtle.digest("SHA-256", bytes),
+    ]);
+    const hex = (bytes: ArrayBuffer) => Array.from(new Uint8Array(bytes),
+        byte => byte.toString(16).padStart(2, "0")).join("");
+    const base64 = (bytes: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+    const sha1 = base64(sha1Bytes);
+    const sha256 = hex(sha256Bytes);
+    return { sha1, sha256, forms: [sha1, hex(sha1Bytes), sha256, base64(sha256Bytes)] };
+}
+
+/** Require an independently recorded digest before linking OCR to a citation. */
+function matchesSourcePDF(fingerprints: SourceFingerprints, digests: readonly string[], document?: JsonObject): boolean {
+    if (!Array.isArray(document?.content) || document.content.length !== 1) return false;
+    const hash = document.content[0]?.attachment?.hash;
+    if (hash !== undefined && hash !== fingerprints.sha1) return false;
+    const expected = digests.map(digest => digest.toLowerCase().replace(/^sha256:/u, ""))
+        .filter(digest => /^[0-9a-f]{64}$/u.test(digest));
+    if (expected.length) return expected.includes(fingerprints.sha256);
+    return typeof hash === "string";
+}
+
 let lastExportTime = 0;
 function nextExportTimestamp(): string {
     // Never carry a date supplied by the original share or record. Keep
@@ -43,31 +75,35 @@ function nextExportTimestamp(): string {
     return new Date(lastExportTime).toISOString();
 }
 
-/** Experimental regenerated-text path. Sources require page evidence for text carriage. */
-export async function writeRedactedPPP(input: RedactedShare, runtime: WriterRuntime): Promise<Uint8Array<ArrayBuffer>> {
+export interface RedactedWriterRuntime extends WriterRuntime {
+    /** Recognizes original source bytes locally when text carriage is requested. */
+    recognizeSourcePDF?: SourcePDFRecognizer;
+}
+
+/** Regenerates redacted output from structured data and verified source text. */
+export async function writeRedactedPPP(input: RedactedShare, runtime: RedactedWriterRuntime): Promise<Uint8Array<ArrayBuffer>> {
     if (typeof runtime.validateOutput !== "function") throw new TypeError("An output validator is required.");
     const original = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(input.fhir)) as JsonObject;
     const sources = structuredClone(input.sources ?? []);
-    const originalRefs = Array.isArray(original.entry)
-        ? original.entry.filter(row => row?.resource?.resourceType === "DocumentReference").map(row => row.fullUrl)
+    const originals = Array.isArray(original.entry)
+        ? original.entry.filter(row => row?.resource?.resourceType === "DocumentReference")
         : [];
+    const originalDocs = new Map<string, JsonObject>(originals.map(row => [row.fullUrl, row.resource]));
     const declared = new Set(sources.map(source => source.resource));
-    if (declared.size !== sources.length || originalRefs.length !== sources.length
-        || originalRefs.some(resource => !declared.has(resource))
-        || sources.some(source => !["cited-only", "not-shown", "text-only"].includes(source.carriage))) {
+    if (declared.size !== sources.length || originals.length !== sources.length
+        || originalDocs.size !== sources.length || [...originalDocs.keys()].some(resource => !declared.has(resource))
+        || sources.some(source => !["cited-only", "not-shown", "text-only"].includes(source.carriage)
+            || (source.pdf !== undefined && source.evidence !== undefined))) {
         throw new TypeError("Declare a valid redacted carriage for each source.");
     }
     const protectedEntries = collectProtectedEntries(original);
     const known = collectProtectedEntries(original, sources).map(entry => entry.text);
     if (!known.length) throw new TypeError("The original record does not provide any known identifying values.");
     const style = input.style;
-    const aliases = input.aliases;
+    const aliases = input.aliases && structuredClone(input.aliases);
     const aliasFor = (text: string) => aliases && Object.hasOwn(aliases, text) ? aliases[text] : undefined;
     const redact = createTextRedactor(style, protectedEntries.map(entry => ({ ...entry, alias: aliasFor(entry.text) })));
     const nameParts = protectedEntries.filter(entry => entry.category === "patient_name").map(entry => entry.text);
-    const sourceEvidence = sources.map(source => source.carriage === "text-only" && source.evidence
-        ? verifiedSourceText(source.evidence, source.pageCount, nameParts)
-        : undefined);
     const generatedAt = nextExportTimestamp();
     const title = redact(input.title);
     const creator = redact(input.generator.app);
@@ -81,10 +117,31 @@ export async function writeRedactedPPP(input: RedactedShare, runtime: WriterRunt
     const xmp = buildXMP({ title, generatedAt, creator, producer, level: "B", includesRedaction: true });
     const { bundle, addresses, patientRef } = redactStructuredRecord(original, redact, style, generatedAt);
     const rows = bundle.entry as { fullUrl: string; resource: JsonObject }[];
+    const sourceDigests = sources.flatMap(source => source.digests);
+    const sourceEvidence: { verified: ReturnType<typeof verifiedSourceText>; hasScan?: boolean }[] = [];
+    for (const source of sources) {
+        let pages = source.evidence;
+        if (source.carriage === "text-only" && source.pdf) {
+            const actual = await fingerprints(source.pdf);
+            sourceDigests.push(...actual.forms);
+            known.push(...actual.forms);
+            if (runtime.recognizeSourcePDF && matchesSourcePDF(actual, source.digests, originalDocs.get(source.resource))) {
+                try {
+                    pages = await runtime.recognizeSourcePDF(source.pdf, source.pageCount);
+                } catch {
+                    pages = undefined;
+                }
+            }
+        }
+        const verified = source.carriage === "text-only" && pages
+            ? verifiedSourceText(pages, source.pageCount, nameParts, source.pdf !== undefined)
+            : undefined;
+        sourceEvidence.push({ verified, hasScan: pages?.some(page => page.layer === undefined) });
+    }
     const safeSources = sources.map((source, index) => {
         const resource = addresses.get(source.resource)!;
         const label = String(rows.find(row => row.fullUrl === resource)?.resource.description);
-        const verified = sourceEvidence[index];
+        const { verified } = sourceEvidence[index];
         if (source.carriage !== "text-only") return { resource, label, carriage: source.carriage };
         const unavailable = { resource, label, carriage: "not-shown" as const };
         if (!verified) return unavailable;
@@ -156,9 +213,9 @@ export async function writeRedactedPPP(input: RedactedShare, runtime: WriterRunt
         ],
     });
     const hasScanText = safeSources.some((source, index) => source.carriage === "text-only"
-        && sources[index].evidence?.some(page => page.layer === undefined));
+        && sourceEvidence[index].hasScan);
     const hits = await auditRedactedPDF(output, known, runtime.qpdf, undefined,
-        sources.flatMap(source => source.digests), hasScanText ? nameParts : []);
+        sourceDigests, hasScanText ? nameParts : []);
     if (hits.length) throw new Error(`Redaction audit failed on: ${hits.join(", ")}.`);
     await runtime.validateOutput(output.slice());
     return output;

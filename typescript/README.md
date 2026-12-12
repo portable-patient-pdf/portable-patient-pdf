@@ -51,10 +51,64 @@ trusted files and smoke tests.
 and source notices. It passes transformed data and safe labels to the renderer.
 The final audit checks the assembled output and refuses it on a known-value hit.
 
-For source text, supply normalized word boxes from rendered-page OCR and from
-the PDF text layer, if one exists. Ambiguous or incomplete evidence produces a
-notice. The audit checks emitted pages for OCR-confusable names when scan text
-was used. Supply the OCR engine separately.
+For source text, set the source's `carriage` to `"text-only"`, supply its
+original bytes in `pdf`, and configure `runtime.recognizeSourcePDF`. Link the
+bytes to the cited source using a SHA-256 hex digest recorded at ingestion in
+`digests` or the FHIR attachment's base64 SHA-1 `hash`. The writer checks the
+supplied digests before running OCR. The included
+adapter renders each page with PDF.js and extracts word boxes with Tesseract.js
+7. In the browser, configure PDF.js with a same-origin worker and serve the
+Tesseract worker, WASM core and language data from your app. For example:
+
+```ts
+import { GlobalWorkerOptions } from "pdfjs-dist";
+import { createWorker, OEM } from "tesseract.js";
+import { createPDFSourceOCR, writeRedactedPPP } from "portable-patient-pdf";
+
+GlobalWorkerOptions.workerSrc = "/ocr/pdf.worker.mjs";
+const worker = await createWorker("eng", OEM.LSTM_ONLY, {
+    workerPath: "/ocr/worker.min.js",
+    corePath: "/ocr/tesseract-core-lstm.wasm.js",
+    langPath: "/ocr",
+    gzip: false,
+    cacheMethod: "none",
+    workerBlobURL: false,
+});
+try {
+    const recognizeSourcePDF = createPDFSourceOCR({
+        tesseract: worker,
+        pdfAssets: {
+            standardFontDataUrl: "/ocr/standard_fonts/",
+            cMapUrl: "/ocr/cmaps/",
+            wasmUrl: "/ocr/wasm/",
+        },
+    });
+    const pdf = await writeRedactedPPP(input, { ...runtime, recognizeSourcePDF });
+    // Save the validated PDF.
+} finally {
+    await worker.terminate();
+}
+```
+
+Place `eng.traineddata` and the core's matching WASM binary in that asset
+directory. The optional `pdfAssets` directories hold the matching PDF.js
+resources. The application owns the workers and assets. Node integrations can
+supply a canvas factory and convert the canvas to PNG for the Tesseract worker,
+as in the distributed source OCR fixture.
+
+Text-layer words must agree with rendered OCR. Where the evidence is ambiguous,
+incomplete or outside the adapter's supported layouts, the writer records
+`not-shown` and passes a source notice to the renderer. The adapter currently
+limits each PDF to 32 MiB, 32 pages, five million rendered pixels per page,
+and 16 million pixels per embedded image. It accepts simple horizontal
+left-to-right layouts. Scan-only pages must agree across normal and
+contrast-boosted recognition. Precomputed `evidence` remains available for callers
+that have their own rendered-page OCR workflow. Supply one of `pdf` or
+`evidence` per source.
+
+The scan path depends on what OCR recognizes and what the documented identifier
+rules can detect. Review the visible output before sharing sensitive material.
+The audit checks emitted scan text for known values and OCR-confusable names.
 
 The audit supports regenerated text pages. It rejects tagged pages, outlines,
 opaque data, and graphics it cannot inspect. The caller supplies the independent
@@ -65,15 +119,16 @@ With a locally built qpdf module, the additional package tests are:
 ```sh
 node node_modules/portable-patient-pdf/test/bounded-smoke.mjs ./qpdf.mjs
 node node_modules/portable-patient-pdf/test/audit-smoke.mjs ./qpdf.mjs ./sRGB.icc
-# Install pdf-lib and @pdf-lib/fontkit in the test project for this smoke test.
-node node_modules/portable-patient-pdf/test/redacted-release-smoke.mjs ./qpdf.mjs ./sRGB.icc ./NotoSans-Regular.ttf
+# Install pdf-lib, @pdf-lib/fontkit, @napi-rs/canvas, and tesseract.js@7.0.0 in the test project.
+node node_modules/portable-patient-pdf/test/redacted-release-smoke.mjs ./qpdf.mjs ./sRGB.icc ./NotoSans-Regular.ttf /path/to/tessdata
 ```
 
 For the complete local smoke run from the installed tarball, use
 `test/run-local-conformance.mjs`. In addition to the browser and rendering
 test dependencies above, it uses qpdf and veraPDF on PATH and an independently
 installed Python reader. Pass the WASM factory, sRGB profile, test font,
-prepared original-style fixture pages, Python executable, and optional HL7 validator jar in that order.
+prepared original-style fixture pages, Python executable, tessdata directory containing
+`eng.traineddata`, and optional HL7 validator jar in that order.
 
 To check the public synthetic original against IPS 2.0.1, and the
 three transformed versions against FHIR R4, use

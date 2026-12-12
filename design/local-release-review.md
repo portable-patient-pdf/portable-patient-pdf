@@ -17,7 +17,7 @@ No code or distributions have been published from this work. These are review fi
 
 ## Release review still needed
 
-- The source evidence API is an integration boundary. Callers supply word boxes from a renderer and OCR engine in the same page coordinate system. This package does not currently bundle an OCR engine or authenticate external evidence.
+- The TypeScript adapter can produce source evidence locally from source PDFs using PDF.js and a caller-configured Tesseract.js worker. Callers may also supply their own evidence. Review scan output for recognition errors and identifiers outside the documented rules.
 - The post-write audit refuses tagged pages, outlines, opaque data, and PDF graphics outside the supported text renderer. A broader renderer or attachment surface needs a corresponding independent audit.
 - Review the bundled WASM notices and the local specification wording before public distribution. All edits and distribution testing remain local.
 
@@ -34,3 +34,18 @@ The checked local release tarball passed Node, Chromium, Python parity, qpdf,
 veraPDF, and pinned HL7 verification. The new writer CI command ran locally in
 Node and Chromium, including its structural writer tests. The hosted workflow
 has not run on the unpublished changes.
+
+## OCR and redaction review
+
+OCR is an optional input to the TypeScript source-text redactor. It uses
+PDF.js rendering and a caller-configured Tesseract.js worker. The writer checks
+original bytes against a recorded source digest and carries only regenerated
+text or a source notice. The PPP format and the reader require no OCR.
+
+Local review found cases involving split identifiers, omitted low-contrast
+words, source identity, unusable text layers, decoded images, source
+fingerprints, alias mutation, and reading order. The implementation now checks
+those cases and preserves recognized line boundaries. The source tests start
+from ordinary synthetic PDFs and extract the emitted PDF's text independently.
+They exercise both real workers in Chromium and Node and include a readable
+first page followed by an unreadable second page.

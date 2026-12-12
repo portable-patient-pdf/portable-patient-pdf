@@ -7,8 +7,10 @@ export function fixtureRenderer(fontBytes) {
         pdf.registerFontkit(fontkit);
         const font = await pdf.embedFont(fontBytes);
         const page = pdf.addPage();
-        for (const [index, line] of [title, notice, "About this document", "The FHIR record and manifest accompany these pages.",
-            sources[0].label, ...(sources[0].text ?? ["Pages unavailable for safe source-text redaction."])].entries()) {
+        const lines = [title, notice, "About this document", "The FHIR record and manifest accompany these pages.",
+            sources[0].label, ...(sources[0].text ?? ["Pages unavailable for safe source-text redaction."])]
+            .flatMap(text => text.split("\n"));
+        for (const [index, line] of lines.entries()) {
             page.drawText(line, { x: 55, y: 730 - index * 18, font, size: 9 });
         }
         const baseURL = "https://portable-patient-pdf.github.io/";
@@ -22,7 +24,7 @@ export function fixtureRenderer(fontBytes) {
             })));
             return x + width;
         };
-        ["spec/1/", "about/", "read/"].forEach((path, i) => link(baseURL + path, baseURL + path, 55, 600 - i * 15));
+        ["spec/1/", "about/", "read/"].forEach((path, i) => link(baseURL + path, baseURL + path, 55, 435 - i * 15));
         const opening = "This is a Portable Patient PDF. ";
         page.drawText(opening, { x: 55, y: 30, size: 9, font });
         const end = link("About the format", baseURL + "about/", 55 + font.widthOfTextAtSize(opening, 9), 30);

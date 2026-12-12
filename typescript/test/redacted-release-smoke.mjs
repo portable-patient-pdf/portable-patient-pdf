@@ -10,8 +10,8 @@ import { readPPP } from "portable-patient-pdf";
 import { writeRedactedPPP } from "portable-patient-pdf";
 
 const structuralOnly = process.env.PPP_STRUCTURAL_SMOKE_ONLY === "1";
-const [factory, profile, fontFile] = process.argv.slice(2);
-if (!fontFile) throw new Error("Usage: node redacted-release-smoke.mjs <qpdf.mjs> <sRGB.icc> <NotoSans-Regular.ttf>");
+const [factory, profile, fontFile, ocrModelDirectory] = process.argv.slice(2);
+if (!fontFile) throw new Error("Usage: node redacted-release-smoke.mjs <qpdf.mjs> <sRGB.icc> <NotoSans-Regular.ttf> [tessdata-directory]");
 const { default: makeQPDF } = await import(pathToFileURL(resolve(factory)));
 const qpdf = await makeQPDF();
 const iccProfile = new Uint8Array(await readFile(profile));
@@ -96,6 +96,101 @@ try {
             sources: [{ ...base.sources[0], carriage: "text-only", evidence: [{ visible, layer: [] }] }],
         }, { qpdf, async validateOutput() {} });
         assert.equal((await readPPP(unverified, { qpdf })).manifest.sourceDocuments[0].carriage, "not-shown");
+    }
+    if (ocrModelDirectory) {
+        const { sourcePDF, localSourceOCR, retained, secondPageText, sourceName, sourceMRN, hiddenText } = await import("./source-ocr-fixture.mjs");
+        const ocr = await localSourceOCR(ocrModelDirectory);
+        try {
+            const otherPDF = await sourcePDF("text", fontBytes, "Irwin Ridgefield");
+            const otherDigest = Buffer.from(await crypto.subtle.digest("SHA-256", otherPDF)).toString("hex");
+            const regressionPDF = await sourcePDF("text", fontBytes);
+            const sha256Bytes = await crypto.subtle.digest("SHA-256", regressionPDF);
+            const expectedDigest = Buffer.from(sha256Bytes).toString("hex");
+            const unlistedDigest = Buffer.from(sha256Bytes).toString("base64");
+            const regressionBundle = JSON.parse(new TextDecoder().decode(fhir));
+            delete regressionBundle.entry[2].resource.content[0].attachment.hash;
+            const rawSource = {
+                ...base,
+                fhir: encode.encode(JSON.stringify(regressionBundle)),
+                sources: [{ ...base.sources[0], carriage: "text-only", pdf: regressionPDF, digests: [expectedDigest] }],
+            };
+            const aliases = { ...base.aliases, "R-986124": "Record Z-13297" };
+            const aliased = await writeRedactedPPP({
+                ...rawSource, style: "aliased", aliases,
+                async render(context) {
+                    assert.match(context.sources[0].text[0], /Record Z-13297/);
+                    return base.render(context);
+                },
+            }, {
+                qpdf, async validateOutput() {},
+                async recognizeSourcePDF(...args) {
+                    aliases["R-986124"] = "Changed during OCR";
+                    return ocr.recognizeSourcePDF(...args);
+                },
+            });
+            assert.equal((await readPPP(aliased, { qpdf })).manifest.sourceDocuments[0].carriage, "text-only");
+            await assert.rejects(writeRedactedPPP({
+                ...rawSource, style: "labeled",
+                render: context => base.render({ ...context, title: unlistedDigest }),
+            }, { qpdf, recognizeSourcePDF: ocr.recognizeSourcePDF, async validateOutput() {} }), /Redaction audit failed on: pages/);
+
+            console.log("PASS — OCR exports snapshot aliases and reject an undeclared original fingerprint");
+            for (const kind of ["text", "standard-font", "scan", "split-scan", "hidden", "blank", "two-pages", "blank-second-page", "columns", "oversize-image", "unusable-layer",
+                "faint-negation", "page-count-mismatch", "digest-mismatch", "missing-digest", "fhir-hash"]) {
+                const pdf = await sourcePDF(kind, fontBytes);
+                const digest = Buffer.from(await crypto.subtle.digest("SHA-256", pdf)).toString("hex");
+                let expected = ["text", "standard-font", "scan", "split-scan", "two-pages", "fhir-hash"].includes(kind) ? "text-only" : "not-shown";
+                const bundle = JSON.parse(new TextDecoder().decode(fhir));
+                const attachment = bundle.entry[2].resource.content[0].attachment;
+                delete attachment.hash;
+                if (kind === "fhir-hash") {
+                    attachment.hash = Buffer.from(await crypto.subtle.digest("SHA-1", pdf)).toString("base64");
+                }
+                const result = await writeRedactedPPP({
+                    ...base, style: "labeled", fhir: encode.encode(JSON.stringify(bundle)),
+                    sources: [{ ...base.sources[0],
+                        pageCount: ["page-count-mismatch", "two-pages", "blank-second-page"].includes(kind) ? 2 : 1, carriage: "text-only", pdf,
+                        digests: ["missing-digest", "fhir-hash"].includes(kind) ? []
+                            : [kind === "digest-mismatch" ? otherDigest : digest],
+                    }],
+                    async render(context) {
+                        if (kind === "faint-negation" && context.sources[0].carriage === "text-only") expected = "text-only";
+                        assert.equal(context.sources[0].carriage, expected, kind);
+                        assert.equal(Object.hasOwn(context.sources[0], "pdf"), false);
+                        if (expected === "text-only") assert.ok(context.sources[0].text[0].includes(retained), kind);
+                        if (kind === "two-pages") assert.equal(context.sources[0].text[1], secondPageText);
+                        return base.render(context);
+                    },
+                }, {
+                    qpdf, recognizeSourcePDF: ocr.recognizeSourcePDF,
+                    async validateOutput(bytes) {
+                        await writeFile(file, bytes);
+                        execFileSync("qpdf", ["--check", file]);
+                        if (!structuralOnly) assert.match(execFileSync("verapdf", ["--format", "text", "--flavour", "3b", file], { encoding: "utf8" }), /^PASS\b/m);
+                    },
+                });
+                const read = await readPPP(result, { qpdf });
+                assert.equal(read.manifest.sourceDocuments[0].carriage, expected);
+                assert.equal(read.attachmentCount, 3);
+                assert.equal(read.redactionDigest, "match");
+                assert.equal(read.dataDigest, "match");
+                const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+                const task = getDocument({ data: new Uint8Array(result) });
+                try {
+                    const doc = await task.promise;
+                    const page = await doc.getPage(1);
+                    const visible = (await page.getTextContent()).items.map(item => item.str).join(" ");
+                    for (const secret of [...sourceName.split(" "), sourceMRN, "986124", hiddenText]) assert.ok(!visible.includes(secret), kind);
+                    assert.ok(visible.includes(expected === "text-only" ? retained : "Pages unavailable for safe source-text redaction."), kind);
+                    if (kind === "two-pages") assert.ok(visible.includes(secondPageText));
+                } finally {
+                    await task.destroy();
+                }
+                console.log(`PASS — PDF-to-redacted-PDF OCR ${kind}: ${expected}`);
+            }
+        } finally {
+            await ocr.close();
+        }
     }
 } finally {
     await rm(dir, { recursive: true, force: true });
