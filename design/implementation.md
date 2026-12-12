@@ -29,3 +29,22 @@ Keep the fixture generator and assertions in this repository. Use synthetic reco
 | A PDF is produced by an independent writer | Readers agree on the outcome using the same tests. |
 
 Before publishing packages, verify the clean source distributions independently of CareBrief. Publish the supported runtime matrix, the redaction rules and known limits, and commands to reproduce each result. CareBrief can run the same fixtures against its native output.
+
+## Redaction boundary
+
+A PPP carries human-readable pages and machine-readable records. Recipients
+can extract the FHIR or import it without seeing the pages. The redacted
+writer therefore owns the policy from structured input through final PDF.
+
+Integrators provide the FHIR document, the redaction style, and any identifying
+values known to their workflow. The writer combines those values with the
+identifiers it discovers in FHIR. The same originals feed the final audit,
+independently of the replacement strings. A renderer sees the transformed
+record and safe source descriptions. It cannot clear an audit finding.
+When source text cannot be verified within the supported evidence rules,
+the writer emits a source notice.
+
+The packaged smoke test exercises the public writer and reader. It inspects
+the extracted FHIR, checks reference integrity and clinical values, and
+injects an integrator-supplied identifier into rendered pages to confirm
+that the assembled file is rejected.

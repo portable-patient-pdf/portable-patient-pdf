@@ -3,9 +3,9 @@ import { assemblePreparedPDF } from "./assemble.js";
 import { auditRedactedPDF } from "./audit-pdf.js";
 import { DATA, FORMAT_MAJOR, MANIFEST, REDACTION, SPEC_URL } from "./format.js";
 import type { JsonObject } from "./index.js";
-import { collectProtectedEntries } from "./protected-values.js";
+import { collectProtectedEntries, collectProtectedValues } from "./protected-values.js";
 import { redactStructuredRecord } from "./redact-record.js";
-import { createTextRedactor, type RedactionStyle } from "./redact-text.js";
+import { createTextRedactor, type IdentifyingCategory, type RedactionStyle } from "./redact-text.js";
 import { stableJSON, type OriginalShare, type WriterRuntime } from "./writer.js";
 import { verifiedSourceText, type SourcePageEvidence } from "./source-text.js";
 import type { SourcePDFRecognizer } from "./source-ocr.js";
@@ -16,6 +16,8 @@ type UnattachedShare = Omit<OriginalShare, "pages" | "sources" | "generatedAt">;
 export interface RedactedShare extends UnattachedShare {
     style: RedactionStyle;
     aliases?: Readonly<Record<string, string>>;
+    /** Additional identifying text to transform and check for in the final PDF. */
+    additionalProtectedValues?: readonly { text: string; category: IdentifyingCategory }[];
     sources?: readonly {
         resource: string;
         pageCount: number;
@@ -96,8 +98,14 @@ export async function writeRedactedPPP(input: RedactedShare, runtime: RedactedWr
             || (source.pdf !== undefined && source.evidence !== undefined))) {
         throw new TypeError("Declare a valid redacted carriage for each source.");
     }
-    const protectedEntries = collectProtectedEntries(original);
-    const known = collectProtectedEntries(original, sources).map(entry => entry.text);
+    const protectedByText = new Map(collectProtectedEntries(original).map(entry => [entry.text, entry]));
+    for (const entry of input.additionalProtectedValues ?? []) {
+        const text = entry.text.trim();
+        if (!text) throw new TypeError("Additional identifying values must contain text.");
+        if (!protectedByText.has(text)) protectedByText.set(text, { text, category: entry.category });
+    }
+    const protectedEntries = [...protectedByText.values()];
+    const known = [...new Set([...collectProtectedValues(original, sources), ...protectedByText.keys()])];
     if (!known.length) throw new TypeError("The original record does not provide any known identifying values.");
     const style = input.style;
     const aliases = input.aliases && structuredClone(input.aliases);

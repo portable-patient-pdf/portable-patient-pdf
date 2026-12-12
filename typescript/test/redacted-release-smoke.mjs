@@ -22,14 +22,24 @@ const groups = ["health-story", "labs", "vitals", "conditions", "medications", "
 const encode = new TextEncoder();
 const patient = "urn:uuid:00000000-0000-0000-0000-000000000001";
 const source = "urn:uuid:00000000-0000-0000-0000-000000000002";
+const clinicalCase = "SYNTH-CASE-304812";
+const memberNumber = "SYNTH-MEMBER-781549";
 const fhir = encode.encode(JSON.stringify({
     resourceType: "Bundle", type: "document", entry: [
         { fullUrl: "urn:uuid:00000000-0000-0000-0000-000000000003", resource: {
             resourceType: "Composition", title: "Leona Valecrest summary", subject: { reference: patient },
         } },
-        { fullUrl: patient, resource: { resourceType: "Patient", name: [{ given: ["Leona"], family: "Valecrest" }] } },
+        { fullUrl: patient, resource: { resourceType: "Patient", name: [{ given: ["Leona"], family: "Valecrest" }],
+            identifier: [{ value: memberNumber }],
+        } },
         { fullUrl: source, resource: { resourceType: "DocumentReference",
             content: [{ attachment: { title: "original-leona.pdf", hash: "fixture-original-digest" } }] } },
+        { fullUrl: "urn:uuid:00000000-0000-0000-0000-000000000004", resource: {
+            resourceType: "Observation",
+            subject: { reference: patient },
+            valueQuantity: { value: 5.4, unit: "mmol/L" },
+            note: [{ text: `Local case ${clinicalCase}` }],
+        } },
     ],
 }));
 const base = {
@@ -39,12 +49,17 @@ const base = {
     composition: { label: "this-share", groups },
     sources: [{ resource: source, pageCount: 1, filename: "original-leona.pdf", digests: ["fixture-original-digest"], carriage: "not-shown" }],
     provenance: [{ resource: patient, sourceDocumentIndex: 0, pageNumber: 1 }],
-    aliases: { Leona: "Arden", Valecrest: "Fox", "original-leona.pdf": "Withheld source", "fixture-original-digest": "Withheld digest" },
+    additionalProtectedValues: [
+        { text: clinicalCase, category: "account_number" },
+        { text: "Leona", category: "custom" },
+    ],
+    aliases: { [clinicalCase]: "Demo case", [memberNumber]: "Demo member", Leona: "Arden", Valecrest: "Fox", "original-leona.pdf": "Withheld source", "fixture-original-digest": "Withheld digest" },
     render: fixtureRenderer(fontBytes),
 };
 const dir = await mkdtemp(join(tmpdir(), "ppp-redacted-release-"));
 const file = join(dir, "candidate.pdf");
 try {
+    const previouslyExported = new Set();
     for (const style of ["blocked", "labeled", "aliased"]) {
         const result = await writeRedactedPPP({ ...base, style }, {
             qpdf,
@@ -61,6 +76,28 @@ try {
         assert.equal(read.redactionDigest, "match");
         assert.equal(read.dataDigest, "match");
         assert.equal(read.redaction.style, style);
+        const [, patientEntry, sourceEntry, observation] = read.bundle.entry;
+        assert.equal(patientEntry.resource.identifier, undefined);
+        if (style === "labeled") assert.equal(patientEntry.resource.name[0].given[0], "[Patient name]");
+        assert.equal(sourceEntry.resource.content[0].attachment.hash, undefined);
+        assert.equal(observation.resource.subject.reference, patientEntry.fullUrl);
+        assert.deepEqual(observation.resource.valueQuantity, { value: 5.4, unit: "mmol/L" });
+        assert.equal(observation.resource.note[0].text, {
+            blocked: "Local case [redacted]",
+            labeled: "Local case [Account number]",
+            aliased: "Local case «Demo case»",
+        }[style]);
+        for (const address of read.bundle.entry.map(entry => entry.fullUrl)) {
+            assert.ok(!previouslyExported.has(address));
+            previouslyExported.add(address);
+        }
+        await assert.rejects(writeRedactedPPP({
+            ...base, style,
+            render: context => base.render({ ...context, title: clinicalCase }),
+        }, {
+            qpdf,
+            async validateOutput() { assert.fail("A leak reached the output validator."); },
+        }), /Redaction audit failed on: pages/);
         console.log(`PASS — ${style} redaction passed ${structuralOnly ? "qpdf structural checks" : "PDF/A"} and final-byte audit`);
         const word = (text, x) => ({ text, box: { x, y: 0.2, width: 0.09, height: 0.08 } });
         const visible = [word("MRN:", 0.1), word("R-986124", 0.2), word("Glucose", 0.4)];

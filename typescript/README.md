@@ -51,6 +51,23 @@ trusted files and smoke tests.
 and source notices. It passes transformed data and safe labels to the renderer.
 The final audit checks the assembled output and refuses it on a known-value hit.
 
+### Why the writer checks the whole file
+
+A PPP is both a readable PDF and a portable health record. A recipient can
+extract or import the FHIR independently of the visible pages. The writer
+transforms the FHIR before rendering, regenerates identifiers and updates
+references together, then reopens the finished PDF to check the output surfaces.
+This gives integrators one redacted-write operation and lets people share with
+a single redaction choice without inspecting the embedded JSON themselves.
+
+Supply `additionalProtectedValues: [{ text, category }]` for identifiers that
+your workflow knows about, such as a local case number mentioned only in a
+clinical note. The writer adds these to the known values it transforms and
+checks in the assembled artifact. In aliased mode, include their replacements
+in `aliases`. Review the scope of the share with the sender before sending.
+The audit checks for known values under the documented matching rules.
+A distinctive clinical history can still identify someone.
+
 For source text, set the source's `carriage` to `"text-only"`, supply its
 original bytes in `pdf`, and configure `runtime.recognizeSourcePDF`. Link the
 bytes to the cited source using a SHA-256 hex digest recorded at ingestion in

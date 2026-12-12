@@ -276,6 +276,6 @@ export { writeOriginalPPP, type OriginalShare, type WriterRuntime } from "./writ
 export type { QPDFModule } from "./assemble.js";
 
 export { writeRedactedPPP, type RedactedShare, type RedactedWriterRuntime } from "./redacted-writer.js";
-export { type RedactionStyle } from "./redact-text.js";
+export { type IdentifyingCategory, type RedactionStyle } from "./redact-text.js";
 export { type SourcePageEvidence, type SourceWord } from "./source-text.js";
 export { createPDFSourceOCR, type PDFSourceOCROptions, type SourcePDFRecognizer } from "./source-ocr.js";
