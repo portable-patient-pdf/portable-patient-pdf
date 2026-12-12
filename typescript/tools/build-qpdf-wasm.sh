@@ -27,7 +27,8 @@ if ! command -v emcc >/dev/null 2>&1; then
     echo "                   install: brew install emscripten" >&2
     exit 1
 fi
-EMSCRIPTEN_VERSION="$(emcc --version 2>&1 | head -1 | awk '{print $NF}' | tr -d '()')"
+EMSCRIPTEN_BANNER="$(emcc --version 2>&1)"
+EMSCRIPTEN_VERSION="$(awk 'NR == 1 { print $NF }' <<< "$EMSCRIPTEN_BANNER" | tr -d '()')"
 echo "[build-qpdf-wasm] emcc: $EMSCRIPTEN_VERSION"
 
 mkdir -p "$WORK_DIR" "$OUT_DIR"
@@ -127,13 +128,8 @@ if [ ! -f "$QPDF_INSTALL/lib/libqpdf.a" ]; then
     mkdir -p "$QPDF_BUILD"
     pushd "$QPDF_BUILD" > /dev/null
 
-    # Resolve Emscripten sysroot for ZLIB_*_PATH (zlib comes via the
-    # Emscripten port; configure-time it's at SYSROOT/include + lib).
-    EMSCRIPTEN_SYSROOT="$(emcc --cflags 2>&1 | grep -oE -- '--sysroot=[^ ]+' | head -1 | cut -d= -f2 || true)"
-    if [ -z "${EMSCRIPTEN_SYSROOT:-}" ]; then
-        # Brew layout fallback
-        EMSCRIPTEN_SYSROOT="$(brew --prefix emscripten 2>/dev/null)/libexec/cache/sysroot"
-    fi
+    # em-config handles both the Homebrew and emsdk cache layouts.
+    EMSCRIPTEN_SYSROOT="$(em-config CACHE)/sysroot"
     if [ ! -f "$EMSCRIPTEN_SYSROOT/lib/wasm32-emscripten/libz.a" ]; then
         # Trigger zlib port build by compiling a no-op .c
         echo 'int main(){return 0;}' > "$WORK_DIR/_zlib_trigger.c"
