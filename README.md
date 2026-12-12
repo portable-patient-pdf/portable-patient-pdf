@@ -1,24 +1,39 @@
 # Portable Patient PDF
 
-Portable Patient PDF puts a readable health summary and its underlying FHIR record in one file. The sender chooses what to include and who receives it.
+**Extract → Redact → Adapt → Publish → Repeat**
 
-- [PPP 1 draft specification and schemas](spec/PPP-SPEC-v1.md)
-- [About the format](https://portable-patient-pdf.github.io/about/)
-- [How to read a Portable Patient PDF](https://portable-patient-pdf.github.io/read/)
+We propose Portable Patient PDF (PPP) as an exchange format for agent-assisted
+health record sharing. PDF gives a person a document they can open and review.
+FHIR gives receiving software a structured clinical record with clinical
+detail. Both travel in the same file.
 
-## Implementation architecture
+An agent can prepare a share for a specialist and adapt another for a
+caregiver. The person authorizing each share can review what goes with it.
+The [PPP Sharing Constitution](CONSTITUTION.md) sets out that disclosure
+responsibility.
 
-Portable Patient PDF is a file format. Any language can implement it. PPP 1 is our first format draft. We welcome feedback, independent implementations, and interoperability reports. The [Python reader and its synthetic tests](python/) are in this repository. The TypeScript implementation and full conformance kit are in development.
+## PPP 1
 
-| Runtime | Planned package | Why it exists |
-|---|---|---|
-| TypeScript in browsers and Node.js | Reader, writer, redaction and validation | Web apps can generate and inspect files in the browser. The same package can support command-line and agent workflows in Node.js. PDF assembly uses qpdf compiled to WebAssembly. |
-| Python | Reader and checker | Python is a natural fit for extracting the attachments, checking fixity and consuming the FHIR record in scripts and data workflows. |
+- [Specification and schemas](spec/PPP-SPEC-v1.md)
+- [About the format](https://portable-patient-pdf.github.io/about/) and
+  [how to read a share](https://portable-patient-pdf.github.io/read/)
+- [FHIR definitions](fhir/) and [reproducing conformance checks](RELEASING.md)
+- [Release downloads and synthetic examples](https://github.com/portable-patient-pdf/portable-patient-pdf/releases/tag/ppp-1)
 
-CareBrief uses Swift on iOS and macOS and checks its output against the same file contract and conformance fixtures. The public packages are TypeScript and Python. A writer takes an already structured FHIR bundle, manifest inputs and source documents. The CareBrief app creates those inputs and owns its clinical extraction, classification, enrichment and record-to-FHIR mapping.
+| Runtime | Included |
+| --- | --- |
+| [TypeScript for Node.js and browsers](typescript/) | Read, write, and redact PPP shares. The package includes the qpdf WebAssembly backend and has an optional local Tesseract.js adapter for source PDF OCR. |
+| [Python](python/) | Read a PPP, extract its FHIR Bundle, and report attachment digest results. |
 
-The public TypeScript release includes the redaction engine. The source, documented rules and limits, synthetic examples, and leak checks let anyone audit what a given redaction style does.
+Redaction is a public, auditable feature. Its published rules, implementation,
+and regression cases describe the transformations and their limits. Scan text
+depends on what OCR recognizes, and redaction can miss identifying information.
+The [specification](spec/PPP-SPEC-v1.md#10-redaction) describes the supported
+redaction styles and their guarantees.
 
-A Python-only implementation is a reasonable choice for a server or CLI tool. It can implement the same reader, writer and redaction contract. Teams writing files should validate their outputs against the shared conformance checks, including PDF/A and the rules for redacted content. The planned Python package here focuses on reading and checking.
+PPP 1 is the format major. The TypeScript and Python packages have independent
+package versions. The file contract is open to implementations in any language.
+We welcome feedback and interoperability reports.
 
-The specification and schemas are licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
+The packages use the MIT license. The specification, schemas, and FHIR
+definitions use [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).

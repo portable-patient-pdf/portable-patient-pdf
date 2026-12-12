@@ -1,0 +1,18 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "medication-category",
+  "url": "https://portable-patient-pdf.github.io/fhir/CodeSystem/medication-category",
+  "version": "1.0.0",
+  "name": "PortablePatientPDFMedicationCategories",
+  "title": "Portable Patient PDF Medication Categories",
+  "status": "active",
+  "caseSensitive": true,
+  "content": "complete",
+  "count": 1,
+  "concept": [
+    {
+      "code": "supplement",
+      "display": "Supplement"
+    }
+  ]
+}

@@ -2,13 +2,14 @@ import { PDFArray, PDFDocument, PDFName, PDFString } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 
 export function fixtureRenderer(fontBytes) {
-    return async function render({ title, notice, sources }) {
+    return async function render({ title, notice, sources = [], details = [] }) {
         const pdf = await PDFDocument.create({ updateMetadata: false });
         pdf.registerFontkit(fontkit);
         const font = await pdf.embedFont(fontBytes);
         const page = pdf.addPage();
         const lines = [title, notice, "About this document", "The FHIR record and manifest accompany these pages.",
-            sources[0].label, ...(sources[0].text ?? ["Pages unavailable for safe source-text redaction."])]
+            ...details, ...sources.flatMap(source => [source.label,
+                ...(source.text ?? ["Pages unavailable for safe source-text redaction."])])]
             .flatMap(text => text.split("\n"));
         for (const [index, line] of lines.entries()) {
             page.drawText(line, { x: 55, y: 730 - index * 18, font, size: 9 });
@@ -31,6 +32,6 @@ export function fixtureRenderer(fontBytes) {
         page.drawText(" · ", { x: end, y: 30, size: 9, font });
         link("How to read this file", baseURL + "read/", end + font.widthOfTextAtSize(" · ", 9), 30);
         page.node.set(PDFName.of("Annots"), annotations);
-        return { pages: await pdf.save(), sourceNotices: { [sources[0].resource]: { firstPage: 1, lastPage: 1 } } };
+        return { pages: await pdf.save(), sourceNotices: Object.fromEntries(sources.map(source => [source.resource, { firstPage: 1, lastPage: 1 }])) };
     };
 }
