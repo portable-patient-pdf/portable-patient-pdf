@@ -1,6 +1,6 @@
 {
   "name": "portable-patient-pdf",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Read, write, and redact Portable Patient PDF shares",
   "type": "module",
   "license": "MIT",
