@@ -23,7 +23,7 @@ const render = async ({ title, notice, sources, bundle }) => {
         "ppp-manifest.json describes the attachments and their checksums.",
         ...(notice.includes("without redaction") ? [] : ["ppp-redaction.json describes the redaction applied."]),
         "The structured record includes name, date of birth, and gender fields where carried.",
-        ...(patient.birthDate ? [`Date of birth: ${patient.birthDate}`] : []),
+        ...(patient.birthDate ? [`${patient.birthDate.length === 4 ? "Year of birth" : "Date of birth"}: ${patient.birthDate}`] : []),
         ...(patient.gender ? [`Gender: ${patient.gender}`] : []),
     ] });
 };
@@ -52,7 +52,8 @@ for (const style of ["original", "blocked", "labeled", "aliased"]) {
     } };
     const bytes = style === "original" ? await writeOriginalPPP({ ...input, pages: prepared.pages }, runtime)
         : await writeRedactedPPP({ ...input, style, aliases, render: context => render({
-            ...context, notice: `This share was prepared with redaction (${style}). ${context.notice}`,
+            ...context, notice: `This share was prepared with redaction (${style}).
+Some ordinary words may also be marked if they match identifying text.`,
         }) }, runtime);
     const result = await readPPP(bytes, { qpdf });
     assert.equal(result.dataDigest, "match");

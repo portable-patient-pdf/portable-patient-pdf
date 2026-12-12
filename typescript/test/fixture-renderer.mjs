@@ -1,4 +1,4 @@
-import { PDFArray, PDFDocument, PDFName, PDFString } from "pdf-lib";
+import { breakTextIntoLines, PDFArray, PDFDocument, PDFName, PDFString } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 
 export function fixtureRenderer(fontBytes) {
@@ -11,8 +11,13 @@ export function fixtureRenderer(fontBytes) {
             ...details, ...sources.flatMap(source => [source.label,
                 ...(source.text ?? ["Pages unavailable for safe source-text redaction."])])]
             .flatMap(text => text.split("\n"));
+        let y = 730;
         for (const [index, line] of lines.entries()) {
-            page.drawText(line, { x: 55, y: 730 - index * 18, font, size: 9 });
+            const size = index === 0 ? 14 : 10;
+            for (const run of breakTextIntoLines(line, [" "], 490, text => font.widthOfTextAtSize(text, size))) {
+                page.drawText(run, { x: 55, y, font, size });
+                y -= 18;
+            }
         }
         const baseURL = "https://portable-patient-pdf.github.io/";
         const annotations = PDFArray.withContext(pdf.context);
