@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portable-patient-pdf"
+version = "0.1.0"
+description = "Inspect Portable Patient PDF files and check their attachment digests"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["pikepdf>=10,<11"]
+
+[project.scripts]
+ppp = "portable_patient_pdf.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

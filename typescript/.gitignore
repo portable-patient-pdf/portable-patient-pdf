@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.tgz
+.qpdf-build/
+vendor/qpdf-wasm/
+src/generated/
+dist-qpdf/
+.qpdf-stage.*/

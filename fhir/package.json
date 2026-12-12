@@ -1,0 +1,11 @@
+{
+  "name": "org.portable-patient-pdf.fhir.r4",
+  "version": "1.0.0",
+  "type": "IG",
+  "canonical": "https://portable-patient-pdf.github.io/fhir",
+  "url": "https://portable-patient-pdf.github.io/fhir/",
+  "title": "Portable Patient PDF FHIR R4 Definitions",
+  "license": "CC-BY-4.0",
+  "fhirVersions": ["4.0.1"],
+  "dependencies": {"hl7.fhir.r4.core": "4.0.1"}
+}

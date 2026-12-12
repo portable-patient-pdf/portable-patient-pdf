@@ -1,0 +1,64 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "health-story",
+  "url": "https://portable-patient-pdf.github.io/fhir/Questionnaire/health-story",
+  "version": "1.0.0",
+  "name": "PortablePatientPDFHealthStory",
+  "title": "Portable Patient PDF Health Story",
+  "status": "active",
+  "subjectType": [
+    "Patient"
+  ],
+  "item": [
+    {
+      "linkId": "chiefConcern",
+      "text": "Chief concern",
+      "type": "text"
+    },
+    {
+      "linkId": "onset",
+      "text": "Onset",
+      "type": "text"
+    },
+    {
+      "linkId": "progression",
+      "text": "Progression",
+      "type": "text"
+    },
+    {
+      "linkId": "dailyImpact",
+      "text": "Daily impact",
+      "type": "text"
+    },
+    {
+      "linkId": "primaryWorry",
+      "text": "Primary worry",
+      "type": "text"
+    },
+    {
+      "linkId": "treatmentsTried",
+      "text": "Treatments tried",
+      "type": "text"
+    },
+    {
+      "linkId": "whatHelped",
+      "text": "What helped",
+      "type": "text"
+    },
+    {
+      "linkId": "desiredOutcome",
+      "text": "Desired outcome",
+      "type": "text"
+    },
+    {
+      "linkId": "priorityQuestion",
+      "text": "Priority question",
+      "type": "text"
+    },
+    {
+      "linkId": "context",
+      "text": "Context",
+      "type": "text"
+    }
+  ]
+}

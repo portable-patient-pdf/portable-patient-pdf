@@ -1,0 +1,22 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "section",
+  "url": "https://portable-patient-pdf.github.io/fhir/CodeSystem/section",
+  "version": "1.0.0",
+  "name": "PortablePatientPDFSections",
+  "title": "Portable Patient PDF Sections",
+  "status": "active",
+  "caseSensitive": true,
+  "content": "complete",
+  "count": 2,
+  "concept": [
+    {
+      "code": "source-documents",
+      "display": "Source documents"
+    },
+    {
+      "code": "document-list",
+      "display": "Document list"
+    }
+  ]
+}

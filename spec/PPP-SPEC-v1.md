@@ -475,11 +475,12 @@ The identifying categories are those of [PIICategory.schema.json](PIICategory.sc
    - for a source with no text layer (a scan), it uses the recognized text, and rules 7, 8 and 10 also treat as a match any token within one edit of a name part of five or more letters, with the confusions 0/O, 1/l/I, 5/S and 8/B folded;
    - a source whose pages the writer cannot render and recognize is carried as `not-shown`.
 4. The first page SHALL carry a notice naming the style and, when the alias data is incomplete or stale, saying so.
-5. **No shared identifiers.** Two redacted files made from the same record SHALL NOT share any identifier, digest or exact timestamp. In a redacted style:
+5. **Fresh export identity.** A redacted file SHALL NOT reuse a record identifier, original source digest, or exact clinical timestamp as an export identifier. In a redacted style:
    - every identifier is fresh for that export: resource ids and `fullUrl`s, `Bundle.identifier`, `Composition.identifier`, any other `identifier` the profile makes the writer keep, and the redaction manifest's `id` and `patientRef`;
    - a writer SHALL NOT derive any of them from a stable id alone, by any function, keyed or not. A derivation is acceptable only when its input includes a value that is new for each export and its key never leaves the device;
    - digests of source documents are absent (7.4 item 2);
-   - dates and times are coarsened or absent as Appendix D lists.
+   - clinical dates and times are coarsened or absent as Appendix D lists;
+   - required export timestamps record the current export time. They are not identifiers. Independent writers can record the same clock value; fresh identifiers distinguish those exports.
 
    This rule removes identifiers. It does not make files unmatchable. Two redacted files from one person can still be matched by their clinical content, and two `aliased` files by their alias, which is stable on purpose (10.1). A sender who needs files that do not share a name uses `blocked` or `labeled`.
 6. **Redaction wins over the profile.** Where the FHIR profile requires an element that redaction removes or coarsens, the redacted data file omits or coarsens it and states the absence with FHIR's data-absent-reason. The allowed departures are listed in Appendix D and nowhere else.
@@ -669,18 +670,18 @@ Until the text requirement in 5.5 is met by the fonts in use, CareBrief's own co
 
 ## Appendix D. Allowed departures of a redacted data file and manifest
 
-To be completed from research question F8 before the redacted path is built. Each row names something the profile or this specification requires in the `original` style, and what a redacted file does instead.
+Each row names what the profile or this specification requires for an original share and how a redacted share represents it.
 
 | Element | In a redacted file | Stated by |
 |---|---|---|
 | `Bundle.meta.profile` | Absent | `data.deviations: redaction` in the manifest |
 | Resource ids, `fullUrl`s, `Bundle.identifier`, `Composition.identifier` | Fresh per export | — |
 | `Bundle.meta.security` | Carries `REDACTED` or `PSEUDED` | — |
-| `Bundle.timestamp`, `meta.lastUpdated` and other required instants | *(to settle: required as instants)* | *(to settle)* |
+| `Bundle.timestamp` and export metadata | The current export time. Omit inherited `meta.lastUpdated` and optional clinical instants. | The export metadata |
 | `Patient.identifier` | Omitted. In every style the writer's own patient id is omitted; in the `original` style the record numbers the patient's hospitals gave stay | — |
 | `Patient.birthDate` | Coarsened to the year, or omitted at age 90 and over | data-absent-reason `masked` |
 | `Patient.name` and other names | Replaced per style | The redaction manifest |
-| Exact dates and instants in resources | Coarsened to month and year | *(to settle)* |
+| Exact clinical dates and instants | Keep month precision where the element permits it. For an Observation whose effective dateTime requires day precision, represent the known month as an effectivePeriod with month-precision bounds and disclose the precision in a note. Omit other exact clinical instants and mark a required value as masked where the type permits it. | The coarsened value, note, or data-absent-reason |
 | `Provenance.recorded` | The time of export. In the `original` style it is when the source document was imported (its DocumentReference `date`). | — |
 | DocumentReference `content.attachment.hash`, `date`, `author` and `custodian` | Absent | — |
 | DocumentReference titles and descriptions | A neutral label of kind and month | — |
@@ -690,7 +691,6 @@ To be completed from research question F8 before the redacted path is built. Eac
 
 ## Appendix E. Open items
 
-1. Appendix D (research question F8).
 2. The security label for a value a proxy asserted (7.3 item 2). HL7's v3 ObservationValue set has labels for a patient's acquaintance and for a substitute decision maker; confirm the codes and which applies.
 3. The performer of a transcribed lab result when the laboratory is unknown (7.3 item 5).
 4. The four sections of 6.1 that are not International Patient Summary sections (`care-team` and `visits`, with C-CDA's LOINC codes; `source-documents` and `document-list`, with this format's codes). A reviewer read the International Patient Summary 2.0.1 Composition profile as having open section slicing, which permits them. Confirm with the HL7 validator before this specification is frozen. Confirm in the same run that an empty required section with `emptyReason` alone validates (7.1 item 4).

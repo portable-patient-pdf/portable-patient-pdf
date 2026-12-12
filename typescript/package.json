@@ -1,0 +1,48 @@
+{
+  "name": "portable-patient-pdf",
+  "version": "0.1.0",
+  "description": "Read, write, and redact Portable Patient PDF shares",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./qpdf": {
+      "types": "./dist-qpdf/qpdf.d.mts",
+      "import": "./dist-qpdf/qpdf.mjs"
+    },
+    "./qpdf.wasm": "./dist-qpdf/qpdf.wasm"
+  },
+  "files": [
+    "dist",
+    "test",
+    "LICENSE",
+    "dist-qpdf"
+  ],
+  "scripts": {
+    "build": "node tools/compile-manifest-schema.mjs && tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepack": "npm run build",
+    "build:qpdf": "tools/build-qpdf-wasm.sh && tools/stage-qpdf.sh",
+    "pack:release": "node tools/pack-release.mjs"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.3.289",
+    "saxes": "6.0.0"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "typescript": "7.0.2"
+  },
+  "imports": {
+    "#pdfjs": {
+      "node": "pdfjs-dist/legacy/build/pdf.mjs",
+      "default": "pdfjs-dist"
+    }
+  }
+}

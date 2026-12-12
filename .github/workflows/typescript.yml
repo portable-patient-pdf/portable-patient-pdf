@@ -1,0 +1,65 @@
+name: npm reader preview distribution
+on:
+  push:
+    paths: ['typescript/**', '.github/workflows/typescript.yml']
+  pull_request:
+    paths: ['typescript/**', '.github/workflows/typescript.yml']
+permissions:
+  contents: read
+jobs:
+  installed-reader-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: typescript
+      - run: npm pack --pack-destination "$RUNNER_TEMP"
+        working-directory: typescript
+      - run: |
+          mkdir "$RUNNER_TEMP/ppp-consumer"
+          cd "$RUNNER_TEMP/ppp-consumer"
+          npm init -y
+          npm install --ignore-scripts "$RUNNER_TEMP"/portable-patient-pdf-*.tgz esbuild playwright
+          npx playwright install --with-deps chromium
+          node node_modules/portable-patient-pdf/test/reader.test.mjs
+          node node_modules/portable-patient-pdf/test/browser-smoke.mjs
+
+  installed-writer-artifact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: emscripten-core/setup-emsdk@667eb33f24e84e7f362c16d8d7fff0629a73e15e
+        with:
+          version: '6.0.9'
+      - run: sudo apt-get update && sudo apt-get install -y qpdf fonts-noto-core icc-profiles-free tesseract-ocr-eng
+      - run: npm ci
+        working-directory: typescript
+      - run: npm run build:qpdf
+        working-directory: typescript
+      - run: npm run pack:release -- --pack-destination "$RUNNER_TEMP"
+        working-directory: typescript
+      - name: Exercise the installed writer with its shipped runtime in Node and Chromium
+        run: |
+          mkdir "$RUNNER_TEMP/ppp-writer-consumer"
+          cd "$RUNNER_TEMP/ppp-writer-consumer"
+          npm init -y
+          npm install --ignore-scripts "$RUNNER_TEMP"/portable-patient-pdf-*.tgz esbuild playwright pdf-lib @pdf-lib/fontkit @napi-rs/canvas tesseract.js@7.0.0
+          npx playwright install --with-deps chromium
+          package=node_modules/portable-patient-pdf
+          icc=$(find /usr/share/color/icc -type f -iname '*srgb*.icc' -print -quit)
+          font=$(fc-match -f '%{file}' 'Noto Sans')
+          test -f "$icc"
+          test -f "$font"
+          model=$(dpkg -L tesseract-ocr-eng | awk '/\/eng\.traineddata$/ { print; exit }')
+          test -f "$model"
+          tessdata=$(dirname "$model")
+          node "$package/test/bounded-smoke.mjs" "$package/dist-qpdf/qpdf.mjs"
+          export PPP_STRUCTURAL_SMOKE_ONLY=1
+          node "$package/test/redacted-release-smoke.mjs" "$package/dist-qpdf/qpdf.mjs" "$icc" "$font" "$tessdata"
+          node "$package/test/browser-writer-smoke.mjs" "$package/dist-qpdf/qpdf.mjs" "$package/dist-qpdf/qpdf.wasm" "$icc" "$font" "$tessdata"
