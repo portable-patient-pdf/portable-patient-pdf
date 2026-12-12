@@ -52,6 +52,13 @@ export class PPPError extends Error {
     override name = "PPPError";
 }
 
+/** A readable PDF with no recognizable PPP marker or attachment. */
+export class NotPatientPDFError extends PPPError {
+    override name = "NotPatientPDFError";
+
+    constructor() { super("No PPP marker found."); }
+}
+
 function object(value: unknown): JsonObject | undefined {
     return value !== null && typeof value === "object" && !Array.isArray(value)
         ? value as JsonObject : undefined;
@@ -182,7 +189,12 @@ async function readRecord(
 ): Promise<PatientPDF> {
     if (count > limits.attachmentCount) throw new PPPError("PDF exceeds its attachment count limit.");
     const manifestBytes = await attachment(MANIFEST);
-    if (!manifestBytes) throw new PPPError(xmp?.marked ? "Missing PPP manifest." : "No PPP marker found.");
+    if (!manifestBytes) {
+        if (xmp?.marked || await attachment(DATA) || await attachment(REDACTION)) {
+            throw new PPPError("Missing PPP manifest.");
+        }
+        throw new NotPatientPDFError();
+    }
     const manifest = jsonObject(manifestBytes, limits);
     const major = manifest.schemaVersion;
     if (typeof major !== "number" || !Number.isSafeInteger(major) || major < 1) {
