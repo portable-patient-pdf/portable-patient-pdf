@@ -31,3 +31,31 @@ for (const style of ["blocked", "labeled", "aliased"]) {
         assert.doesNotMatch(JSON.stringify(bundle), /private/);
     });
 }
+
+test("drop source-only providers, preserve shared links and use the document month", () => {
+    const ref = n => ({ reference: row(n).fullUrl });
+    const original = { resourceType: "Bundle", type: "document", entry: [
+        row(0, { resourceType: "Composition", subject: ref(1), section: [{ entry: [ref(2)] }] }),
+        row(1, { resourceType: "Patient" }),
+        row(2, { resourceType: "DocumentReference", author: [ref(3)], custodian: ref(4),
+            content: [{ attachment: { creation: "2026-09-07" } }], date: "2026-12-15T12:00:00Z" }),
+        row(3, { resourceType: "PractitionerRole", organization: ref(4), practitioner: ref(5) }),
+        row(4, { resourceType: "Organization", name: "Source only" }),
+        row(5, { resourceType: "Practitioner" }),
+    ] };
+    const run = () => redactStructuredRecord(original, x => x, "blocked", "2026-12-15T15:00:00Z");
+    const { bundle, addresses } = run();
+    assert.equal(bundle.entry.length, 3);
+    assert.equal(addresses.has(ref(4).reference), false);
+    const doc = bundle.entry[2].resource;
+    assert.equal(doc.description, "Source 1: document, 2026-09");
+    assert.equal(doc.content[0].attachment.creation, "2026-09");
+    assert.doesNotMatch(JSON.stringify(bundle), /Source only|2026-09-07/);
+
+    original.entry.push(row(6, { resourceType: "Provenance", target: [ref(2)], agent: [{ who: ref(3) }] }));
+    const shared = run().bundle.entry;
+    assert.equal(shared.length, 7);
+    assert.equal(shared[6].resource.agent[0].who.reference, shared[3].fullUrl);
+    assert.equal(shared[3].resource.organization.reference, shared[4].fullUrl);
+    assert.equal(shared[3].resource.practitioner.reference, shared[5].fullUrl);
+});

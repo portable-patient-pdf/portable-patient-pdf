@@ -75,7 +75,7 @@ test("structured redaction rewrites references and removes original source bytes
     assert.equal(first.bundle.entry[0].resource.subject.reference, first.bundle.entry[1].fullUrl);
     assert.equal(first.bundle.entry[0].resource.subject.display, "[redacted]");
     assert.equal(first.bundle.entry[1].resource._birthDate.extension[0].valueCode, "masked");
-    assert.equal(first.bundle.entry[2].resource.description, "Source 1: document, 2025-11");
+    assert.equal(first.bundle.entry[2].resource.description, "Source 1: document");
     assert.doesNotMatch(JSON.stringify(first.bundle), /Eva|old-|private-record|c2VjcmV0|eva-original|1930/);
 });
 

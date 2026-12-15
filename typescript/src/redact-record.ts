@@ -88,6 +88,9 @@ export function redactStructuredRecord(
     if (patients.length !== 1) throw new TypeError("Expected exactly one Patient.");
     const patientRef = addresses.get(patients[0].fullUrl)!.slice("urn:uuid:".length);
 
+    // Record surviving links during the same traversal that remaps references.
+    const links = new Map<string, Set<string>>();
+    let outgoing: Set<string>;
     function walk(value: unknown, key: string, depth: number): unknown {
         if (depth > 64) throw new TypeError("FHIR exceeds the supported nesting limit.");
         if (Array.isArray(value)) return value.map(child => walk(child, key, depth + 1));
@@ -105,7 +108,9 @@ export function redactStructuredRecord(
                     if (typeof child !== "string" || !addresses.has(child)) {
                         throw new TypeError("External and unresolved clinical references require explicit handling.");
                     }
-                    result[field] = addresses.get(child);
+                    const target = addresses.get(child)!;
+                    outgoing.add(target);
+                    result[field] = target;
                 } else if (field === "url" || field === "valueAttachment") {
                     throw new TypeError("Opaque attachments and URLs require explicit redaction handling.");
                 } else {
@@ -125,6 +130,8 @@ export function redactStructuredRecord(
     const entry = rows.map(({ fullUrl, resource }) => {
         const kind = resource.resourceType;
         const newURL = addresses.get(fullUrl)!;
+        outgoing = new Set();
+        links.set(newURL, outgoing);
         const safeInput = { ...resource };
         delete safeInput.meta;
         if (kind === "DocumentReference") {
@@ -167,15 +174,29 @@ export function redactStructuredRecord(
             output.identifier = { system: "urn:ietf:rfc:3986", value: "urn:uuid:" + crypto.randomUUID() };
         }
         if (kind === "DocumentReference") {
-            const month = typeof resource.date === "string" && dateString.test(resource.date)
-                ? `, ${resource.date.slice(0, 7)}` : "";
-            const label = `Source ${++sourceIndex}: document${month}`;
+            // The document's creation date and the import instant can be months apart.
+            const first = Array.isArray(resource.content) ? object(resource.content[0]) : undefined;
+            const created = object(first?.attachment)?.creation;
+            const creation = typeof created === "string" && (/^\d{4}$/.test(created) || dateString.test(created))
+                ? created.slice(0, 7) : undefined;
+            const label = `Source ${++sourceIndex}: document` + (creation ? ", " + creation : "");
             output.description = label;
-            output.content = [{ attachment: { title: label } }];
+            output.content = [{ attachment: { title: label, ...(creation ? { creation } : {}) } }];
         }
         if (kind === "Provenance") output.recorded = generatedAt;
         return { fullUrl: newURL, resource: output };
     });
+    // A removed author or custodian may have been the only route to a
+    // provider, even through a cycle of roles and organizations. Start with
+    // all clinical entries and Provenance, so a shared party stays intact.
+    const providers = new Set(["Organization", "Practitioner", "PractitionerRole"]);
+    const keep = new Set(entry.filter(e => !providers.has(String(e.resource.resourceType))).map(e => e.fullUrl));
+    for (const url of keep) {
+        for (const target of links.get(url)!) keep.add(target);
+    }
+    for (const [old, url] of addresses) {
+        if (!keep.has(url)) addresses.delete(old);
+    }
     return {
         addresses, patientRef,
         bundle: {
@@ -183,7 +204,7 @@ export function redactStructuredRecord(
             timestamp: generatedAt,
             identifier: { system: "urn:ietf:rfc:3986", value: "urn:uuid:" + crypto.randomUUID() },
             meta: { security: [{ system: security, code: style === "aliased" ? "PSEUDED" : "REDACTED" }] },
-            entry,
+            entry: entry.filter(e => keep.has(e.fullUrl)),
         },
     };
 }
