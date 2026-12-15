@@ -232,4 +232,30 @@ def read(path: str | Path, *, limits: Limits = Limits()) -> PatientPDF:
         raise PPPError("Could not parse the PDF.") from exc
 
 
-__all__ = ["Limits", "PPPError", "PatientPDF", "Report", "read"]
+SHARING_REASON_URL = "https://portable-patient-pdf.github.io/fhir/StructureDefinition/sharing-reason"
+
+
+def sharing_reason(bundle: dict) -> str | None:
+    """Return the outer sender's untrusted note for this copy, if present."""
+    entries = bundle.get("entry")
+    if (bundle.get("resourceType") != "Bundle" or bundle.get("type") != "document"
+            or not isinstance(entries, list) or not entries or not isinstance(entries[0], dict)):
+        raise PPPError("Expected a document Bundle.")
+    doc = entries[0].get("resource")
+    if not isinstance(doc, dict) or doc.get("resourceType") != "Composition":
+        raise PPPError("Expected a leading Composition.")
+    extensions = doc.get("extension", [])
+    if not isinstance(extensions, list):
+        raise PPPError("Invalid Composition extensions.")
+    reasons = [e for e in extensions if isinstance(e, dict) and e.get("url") == SHARING_REASON_URL]
+    if not reasons:
+        return None
+    first = reasons[0]
+    text = first.get("valueString")
+    if (len(reasons) != 1 or not isinstance(text, str) or not text.strip()
+            or any(k == "extension" or (k.startswith("value") and k != "valueString") for k in first)):
+        raise PPPError("Expected one plain-text sharing reason for this copy.")
+    return text
+
+
+__all__ = ["Limits", "PPPError", "PatientPDF", "Report", "read", "sharing_reason", "SHARING_REASON_URL"]

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { fixtureRenderer } from "./fixture-renderer.mjs";
-import { readPPP } from "portable-patient-pdf";
+import { readPPP, SHARING_REASON_URL, sharingReason } from "portable-patient-pdf";
 import { writeRedactedPPP } from "portable-patient-pdf";
 
 const structuralOnly = process.env.PPP_STRUCTURAL_SMOKE_ONLY === "1";
@@ -32,6 +32,7 @@ const fhir = encode.encode(JSON.stringify({
     resourceType: "Bundle", type: "document", entry: [
         { fullUrl: "urn:uuid:00000000-0000-0000-0000-000000000003", resource: {
             resourceType: "Composition", title: "Leona Valecrest summary", subject: { reference: patient },
+            extension: [{ url: SHARING_REASON_URL, valueString: "I am Leona. Only this copy." }],
         } },
         { fullUrl: patient, resource: { resourceType: "Patient", name: [{ given: ["Leona"], family: "Valecrest" }],
             identifier: [{ value: memberNumber }],
@@ -96,6 +97,9 @@ try {
         assert.equal(read.redactionDigest, "match");
         assert.equal(read.dataDigest, "match");
         assert.equal(read.redaction.style, style);
+        assert.equal(sharingReason(read.bundle), "I am " + {
+            blocked: "[redacted]", labeled: "[Patient name]", aliased: "«Arden»",
+        }[style] + ". Only this copy.");
         const [, patientEntry, sourceEntry, observation] = read.bundle.entry;
         const story = read.bundle.entry[4].resource;
         assert.deepEqual(story.meta, { security: [{ system: security, code: "PATAST" }, restricted, noReuse] });

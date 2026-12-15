@@ -1,3 +1,4 @@
+import { sharingReason } from "./sharing-reason.js";
 import validateManifest from "./generated/manifest.mjs";
 import { assemblePreparedPDF, type QPDFModule } from "./assemble.js";
 import { DATA, FORMAT_MAJOR, MANIFEST, SPEC_URL } from "./format.js";
@@ -71,6 +72,7 @@ function fhirEntries(bytes: Uint8Array): Map<string, Record<string, unknown>> {
         || object(object(entries[0])?.resource)?.resourceType !== "Composition") {
         throw new TypeError("Expected an IPS document Bundle beginning with a Composition.");
     }
+    sharingReason(bundle); // Reject contradictory or malformed reasons before assembling pages.
     const byURL = new Map<string, Record<string, unknown>>();
     for (const value of entries) {
         const entry = object(value);

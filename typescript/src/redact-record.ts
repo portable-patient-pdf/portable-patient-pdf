@@ -1,3 +1,4 @@
+import { SHARING_REASON_URL, sharingReason } from "./sharing-reason.js";
 import { SaxesParser } from "saxes";
 import type { JsonObject } from "./index.js";
 
@@ -87,6 +88,7 @@ export function redactStructuredRecord(
         throw new TypeError("Expected an IPS document Bundle.");
     }
     const bundleLabels = securityLabels(original.meta);
+    const reason = sharingReason(original);
     const rows = original.entry.map(value => {
         const entry = object(value);
         const resource = object(entry?.resource);
@@ -190,6 +192,10 @@ export function redactStructuredRecord(
             output.note = [...notes, { text: `Observation date coarsened to month: ${month}` }];
         }
         if (kind === "Composition") {
+            if (reason !== undefined && fullUrl === rows[0].fullUrl) {
+                // Recreate only the known value. Do not copy source extension metadata.
+                output.extension = [{ url: SHARING_REASON_URL, valueString: redact(reason) }];
+            }
             output.identifier = { system: "urn:ietf:rfc:3986", value: "urn:uuid:" + crypto.randomUUID() };
         }
         if (kind === "DocumentReference") {

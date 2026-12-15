@@ -1,0 +1,58 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "sharing-reason",
+  "url": "https://portable-patient-pdf.github.io/fhir/StructureDefinition/sharing-reason",
+  "version": "1.0.0",
+  "name": "PPPSharingReason",
+  "title": "Why I’m sharing this",
+  "status": "draft",
+  "experimental": true,
+  "date": "2026-12-15",
+  "publisher": "Portable Patient PDF",
+  "description": "Optional plain text from the author of this copy describing their purpose and limits. No grant of authority, consent, instruction or security classification is implied.",
+  "fhirVersion": "4.0.1",
+  "kind": "complex-type",
+  "abstract": false,
+  "context": [
+    {
+      "type": "element",
+      "expression": "Composition"
+    }
+  ],
+  "type": "Extension",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Extension",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {
+        "id": "Extension",
+        "path": "Extension",
+        "short": "Sender’s reason for sharing this copy",
+        "definition": "The sender’s own words about the help wanted and its limits for this copy.",
+        "min": 0,
+        "max": "1",
+        "isModifier": false
+      },
+      {
+        "id": "Extension.extension",
+        "path": "Extension.extension",
+        "max": "0"
+      },
+      {
+        "id": "Extension.url",
+        "path": "Extension.url",
+        "fixedUri": "https://portable-patient-pdf.github.io/fhir/StructureDefinition/sharing-reason"
+      },
+      {
+        "id": "Extension.value[x]",
+        "path": "Extension.value[x]",
+        "min": 1,
+        "type": [
+          {
+            "code": "string"
+          }
+        ]
+      }
+    ]
+  }
+}

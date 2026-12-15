@@ -275,6 +275,7 @@ export async function readPPP(bytes: Uint8Array, options: ReadOptions = {}): Pro
 export { writeOriginalPPP, type OriginalShare, type WriterRuntime } from "./writer.js";
 export type { QPDFModule } from "./assemble.js";
 
+export { SHARING_REASON_URL, sharingReason, withSharingReason } from "./sharing-reason.js";
 export { HandlingReviewRequired } from "./redact-record.js";
 export { writeRedactedPPP, type RedactedShare, type RedactedWriterRuntime } from "./redacted-writer.js";
 export { type IdentifyingCategory, type RedactionStyle } from "./redact-text.js";

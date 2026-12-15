@@ -13,6 +13,22 @@ import pikepdf
 from portable_patient_pdf import DATA, MANIFEST, NAMESPACE, RDF, REDACTION, Limits, PPPError, read
 
 
+class SharingReasonTests(unittest.TestCase):
+    def test_only_the_outer_composition_speaks_for_the_copy(self):
+        from portable_patient_pdf import SHARING_REASON_URL, sharing_reason
+        note = {"url": SHARING_REASON_URL, "valueString": "Use this copy only."}
+        outer = {"resourceType": "Composition"}
+        bundle = {"resourceType": "Bundle", "type": "document", "entry": [
+            {"resource": outer}, {"resource": {"resourceType": "Patient", "extension": [note]}}]}
+        self.assertIsNone(sharing_reason(bundle))
+        outer["extension"] = [note]
+        self.assertEqual(sharing_reason(bundle), "Use this copy only.")
+        for bad in ([note, note], [{**note, "valueString": " "}], [{**note, "valueInteger": 5}], None):
+            outer["extension"] = bad
+            with self.assertRaises(PPPError):
+                sharing_reason(bundle)
+
+
 class ReaderTests(unittest.TestCase):
     def setUp(self) -> None:
         directory = tempfile.TemporaryDirectory()
