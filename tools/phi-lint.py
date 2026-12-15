@@ -5,6 +5,7 @@ Run from this repository with Python 3, qpdf, and Poppler. Candidate output
 contains a category and path, never the matching string. Review candidates
 and synthetic fixture provenance separately.
 """
+from hashlib import sha256
 from pathlib import Path
 import re
 import subprocess
@@ -13,6 +14,39 @@ from tempfile import TemporaryDirectory
 
 def command(*args):
     return subprocess.check_output(args)
+
+
+# The gallery intentionally embeds original PDFs. Only individually reviewed
+# synthetic bytes at the expected path qualify. Still scan every layer.
+reviewed_sources = {
+    "2996300fbd6fc15a040df16bd88b231ab7ca127d6bfc206dcc2ad8d7f22a5a57",  # December
+    "acad9939c96db87f8416d35f17c77651d54ddf7273ce38999c18cdbe56b55498",  # June
+    "3aa9933f64a9721eeeb5b55a1dbaf0e8a1945cdf12b8431bae4296281543f911",  # Other unit
+    "da2cb4a37fcdc24f7476dfba7c6cc3b1dcde2bc5d1189b238f625408d1269381",  # Follow-up
+    "bc8fb759118ee11ac3c5f27cd8a1557ed1901f4e1a3f9f854abb1b218e76dec8",  # Amendment
+    "251e4b1337866fa4fb8ccd2e5cbee68788d8a442580d91307a137eedf3423632",  # Visit note
+    "7f50a9531e5f4f36bec37631081ea36c5728671a9bcd37c8c41ec2525f852470",  # Nested J02
+}
+
+
+def pdf_surfaces(contents, name, folder, depth=0):
+    path = str(Path(folder) / f"review-{depth}.pdf")
+    Path(path).write_bytes(contents)
+    yield command("pdftotext", path, "-")
+    yield command("pdfinfo", path)
+    for attachment in command("qpdf", "--list-attachments", path).decode().splitlines():
+        key, delimiter, _ = attachment.partition(" -> ")
+        if not delimiter:
+            continue
+        payload = command("qpdf", f"--show-attachment={key}", path)
+        if (depth < 2 and name.startswith("examples/john-tester/J")
+                and key in ("source-1.pdf", "source-2.pdf") and sha256(payload).hexdigest() in reviewed_sources):
+            yield payload
+            yield from pdf_surfaces(payload, name, folder, depth + 1)
+        elif b"\0" in payload or not key.endswith(".json"):
+            candidates.add(("unexpected embedded file", name))
+        else:
+            yield payload
 
 
 patterns = {
@@ -27,7 +61,6 @@ candidates = set()
 scanned = 0
 pdfs = 0
 with TemporaryDirectory(prefix="ppp-phi-lint-") as temporary:
-    path = str(Path(temporary) / "review.pdf")
     for line in command("git", "rev-list", "--all", "--objects").splitlines():
         oid, separator, raw_name = line.partition(b" ")
         if not separator or command("git", "cat-file", "-t", oid.decode()).strip() != b"blob":
@@ -38,18 +71,7 @@ with TemporaryDirectory(prefix="ppp-phi-lint-") as temporary:
         surfaces = [contents]
         if contents.startswith(b"%PDF-"):
             pdfs += 1
-            Path(path).write_bytes(contents)
-            surfaces.append(command("pdftotext", path, "-"))
-            surfaces.append(command("pdfinfo", path))
-            listing = command("qpdf", "--list-attachments", path).decode()
-            for attachment in listing.splitlines():
-                key, delimiter, _ = attachment.partition(" -> ")
-                if delimiter:
-                    payload = command("qpdf", f"--show-attachment={key}", path)
-                    if b"\0" in payload or not key.endswith(".json"):
-                        candidates.add(("unexpected embedded file", name))
-                    else:
-                        surfaces.append(payload)
+            surfaces.extend(pdf_surfaces(contents, name, temporary))
         elif b"\0" in contents:
             candidates.add(("unexpected binary", name))
         for item in surfaces:
