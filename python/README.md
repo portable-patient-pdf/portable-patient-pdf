@@ -2,6 +2,13 @@
 
 This reader opens PPP 1 files, reports their redaction status and attachment checksum results, and extracts the FHIR Bundle. It uses pikepdf to parse PDF structure. It does not contact a network service or resolve URLs inside the document.
 
+Try [John Tester’s specialist copy](../examples/john-tester/J02-specialist.pdf).
+Expect four Observations, one attached report and two JSON files. Compare
+[the redacted family copy](../examples/john-tester/J03-family.pdf), which
+preserves the patient’s assertion on the question and omits all lab results.
+The [worked examples](../examples/john-tester/README.md) include a data-only
+result, an amended report and an attached PPP inside another PPP.
+
 ```sh
 pip install ./python
 ppp inspect report.pdf

@@ -6,6 +6,11 @@ data. On Debian-derived systems the test assets are available as
 `fonts-noto-core`, `icc-profiles-free`, and `tesseract-ocr-eng`. Use the
 package's open font and ICC assets with their original notices.
 
+For the [John Tester gallery](examples/john-tester/README.md), follow the
+[separate build and verification instructions](tools/john-tester/README.md).
+Verify the checked-in downloads before linking them from the help site.
+The small package examples below exercise the distribution itself.
+
 Build the TypeScript and Python distributions from this checkout.
 
 ```sh

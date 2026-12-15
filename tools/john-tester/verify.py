@@ -43,6 +43,9 @@ paths = sorted(directory.glob("*.pdf"))
 assert len(paths) == len(answers) == 36
 files = {p.name.split("-")[0]: p for p in paths}
 assert files.keys() == answers.keys()
+guide = (root / "examples/john-tester/README.md").read_text()
+downloads = re.findall(r"\]\((J[\w-]+\.pdf)\)", guide)
+assert downloads[0] == "J02-specialist.pdf" and set(downloads) == {p.name for p in paths}
 url = "https://portable-patient-pdf.github.io/"
 security = "http://terminology.hl7.org/CodeSystem/v3-ObservationValue"
 addresses = set()
@@ -130,6 +133,12 @@ def verify(key):
     speaker = summary["author"][0] if key == "J07b" else {"reference": patient}
     assert story["source"] == story["author"] == speaker
     assert story["meta"]["security"] == [{"system": security, "code": "PACQAST" if key == "J07b" else "PATAST"}]
+    if key in ("J01", "J02", "J03"):
+        assert set(r["resourceType"] for r in items.values()) == (
+            {"Patient", "Composition", "QuestionnaireResponse"} |
+            ({"RelatedPerson"} if masked else
+             {"Device", "Organization", "DocumentReference", "Observation", "Provenance"}))
+        assert len(of("Provenance")) == len(of("Organization")) == len(pattern)
     if masked:
         all_text = str(pdf.metadata) + str(catalog["/Metadata"].get_data()) + " ".join(text)
         all_text += " ".join(v.decode() for v in data.values())
@@ -255,7 +264,13 @@ assert reports["J02", 0] == reports["J01", 0] == reports["J04a", 0]
 assert files["J04b"].stat().st_size < files["J04a"].stat().st_size
 assert results["J01"] == results["J05a"] == results["J05b"] == results["J06"]
 assert results["J02"] == results["J13a"] == results["J14"] == results["J04a"] == results["J04b"]
+assert set(results["J02"].values()) == {
+    (name, value, unit, "2026-12-04", "final")
+    for name, value, unit in [("Sodium", 139, "mmol/L"), ("Potassium", 4.2, "mmol/L"),
+                              ("Chloride", 103, "mmol/L"), ("Glucose", 91, "mg/dL")]}
 assert results["J02"].items() < results["J13b"].items()
+assert set(results["J13b"].values()) - set(results["J02"].values()) == {
+    ("Glucose", 93, "mg/dL", "2026-12-11", "final")}
 assert results["J23a"].items() < results["J23b"].items()
 assert results["J17"] == results["J24a"] == results["J24b"] == results["J15a"]
 assert results["J15a"].keys() == results["J15b"].keys()

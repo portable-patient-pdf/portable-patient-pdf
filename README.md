@@ -1,19 +1,31 @@
 # Portable Patient PDF
 
-**Extract → Redact → Adapt → Publish → Repeat**
+**[Open John Tester’s specialist copy (J02, PDF)](examples/john-tester/J02-specialist.pdf)**
+and find his question on page 1, four results on page 2 and the lab’s own
+report on page 3. John and his records are fictional.
 
-We propose Portable Patient PDF (PPP) as an exchange format for agent-assisted
-health record sharing. PDF gives a person a document they can open and review.
-FHIR gives receiving software a structured clinical record with clinical
-detail. Both travel in the same file.
+Portable Patient PDF (PPP) lets a patient or trusted helper keep and share
+a clinical record in one file. The pages open in an ordinary PDF viewer.
+The first page explains what travels with the record, including any original
+files and the structured FHIR data that compatible software can read.
 
-An agent can prepare a share for a specialist and adapt another for a
-caregiver. The person authorizing each share can review what goes with it.
-The [PPP Sharing Constitution](CONSTITUTION.md) sets out that disclosure
-responsibility.
+John keeps [two reports in his archive](examples/john-tester/J01-archive.pdf)
+and sends [just his question to family](examples/john-tester/J03-family.pdf).
+The **[guide to all 24 scenarios](examples/john-tester/README.md)** shows how
+to compare copies, recover originals and spot data that goes beyond the pages.
+
+In a [2024 U.S. national survey](https://healthit.gov/data/data-briefs/individuals-access-and-use-patient-portals-and-smartphone-health-apps-2024/),
+59% of people reported multiple online records or patient portals. Only 7%
+reported using an app to bring information from different portals together.
+
+An assistant can help prepare a copy for each recipient. The person authorizing
+it needs to know what will be shared. The [PPP Sharing Constitution](CONSTITUTION.md)
+describes that responsibility.
 
 ## PPP 1
 
+- [Troubleshooting missing files or broken text](examples/john-tester/troubleshooting.md)
+- [Build and verify the examples](tools/john-tester/README.md)
 - [Specification and schemas](spec/PPP-SPEC-v1.md)
 - [About the format](https://portable-patient-pdf.github.io/about/) and
   [how to read a share](https://portable-patient-pdf.github.io/read/)

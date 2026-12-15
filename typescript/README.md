@@ -2,6 +2,13 @@
 
 This preview exposes the PPP 1 JSON reader as JavaScript with TypeScript declarations. It parses a PDF with PDF.js and reports checksums and redaction status.
 
+Try [John Tester’s specialist copy](../examples/john-tester/J02-specialist.pdf).
+Expect four Observations, one attached report and two JSON files. Compare
+[the redacted family copy](../examples/john-tester/J03-family.pdf), which
+preserves the patient’s assertion on the question and omits all lab results.
+The [worked examples](../examples/john-tester/README.md) include a data-only
+result, an amended report and an attached PPP inside another PPP.
+
 ```js
 import { readPPP } from "portable-patient-pdf";
 import createQpdf from "portable-patient-pdf/qpdf";
