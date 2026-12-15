@@ -294,7 +294,7 @@ A group the label calls printed is `omitted` when the column's rule selects no e
 
 ### 7.1 Shape
 
-1. The data file is a FHIR R4 (4.0.1) Bundle of type `document`, built to the International Patient Summary bundle profile, version 1.0.1 (`http://hl7.org/fhir/uv/ips/StructureDefinition/Bundle-uv-ips`). In the `original` style it SHALL conform to that profile and MAY declare it in `meta.profile`. In a redacted style it departs from the profile only as Appendix D allows and SHALL NOT declare it in `meta.profile`.
+1. The data file is a FHIR R4 (4.0.1) Bundle of type `document`, built to the International Patient Summary bundle profile, version 2.0.1 (`http://hl7.org/fhir/uv/ips/StructureDefinition/Bundle-uv-ips`). In the `original` style it SHALL conform to that profile and MAY declare it in `meta.profile`. In a redacted style it departs from the profile only as Appendix D allows and SHALL NOT declare it in `meta.profile`.
 2. The Composition comes first. It carries the three sections the profile requires (problems, allergies, medications) and one section for each further group in the file, with the codes of section 6.1.
 3. Every section carries narrative text.
 4. **Sections that are not the whole list.** A receiving system will read a problems, allergies or medications section as the patient's whole list unless the data file says otherwise.
