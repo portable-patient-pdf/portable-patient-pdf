@@ -11,8 +11,9 @@ invented reports, dates and values. They are for learning and testing.
 
 ## Start with J02
 
-1. On **page 1**, find John’s question near the bottom. Read **About this
-   document** to see what else he is sending.
+1. On **page 1**, read **Why I’m sharing this**. John wants to review his
+   latest results. He left out the earlier report. Check **About this
+   document** for what travels and find his question near the bottom.
 2. On **page 2**, find the glucose result. It says **91 mg/dL on December 4**.
    The last column points to page 1 of source 1.
 3. On **page 3**, find that value on the lab’s own page. The date and unit
@@ -25,6 +26,7 @@ invented reports, dates and values. They are for learning and testing.
 
 | What travels | [J02 · Specialist](J02-specialist.pdf) | [J01 · Personal archive](J01-archive.pdf) | [J03 · Family update](J03-family.pdf) |
 | --- | --- | --- | --- |
+| Why it’s being shared | Discuss the latest results | Keep both reports | Get help remembering the question |
 | Who prepared it | John, with typing help | John | Someone acting for John |
 | Question | Which results should we review together? | Same question | Same question |
 | Results on the summary pages / in the data | 4 / 4 | 12 / 12 | 0 / 0 |
@@ -47,6 +49,20 @@ recipient may recover details you cannot see in a preview. If a copy contains
 too much, create a smaller selection at the source. Printing to PDF, adding
 marks or saving through a converter can leave a plausible-looking copy with
 lost attachments or damaged text. Keep the original download.
+
+### Add a note to this copy
+
+You can leave **Why I’m sharing this** blank. If you want to add something,
+try “I’d like a second opinion” or “I’d like the next steps in writing.”
+You can say both. Anyone with the file may read the words on the cover or
+in the attached data. Check for details you meant to hide.
+
+Decide separately what to include and what to redact. A request to keep
+something private cannot remove it from the file or guarantee what happens
+after delivery. For a new recipient, review the note again. In J03 the
+helper explains why they’re sending the copy. John’s question stays his.
+
+[Try the note with a fictional record](https://portable-patient-pdf.github.io/about/why/).
 
 ## Find an example by task
 
@@ -105,6 +121,24 @@ Opening files in a viewer does not merge records or establish patient identity.
 | --- | --- | --- |
 | J23 · Can I follow the rows across pages? | [One result](J23a-short.pdf) · [26 results](J23b-long.pdf) | Find November 1, then tablet B’s stopped status. In the longer file, the table continues on p. 3 and medications move to p. 4. Both cite a report. Try zoom, text selection and reading order in your viewer. These files make no PDF/UA accessibility claim. |
 | J24 · Can an assistant see beyond the pages? | [Visible result](J24a-visible.pdf) · [Data only](J24b-data.pdf) | Ask for the December 4 glucose value and the source it used. A page-only reader can answer the first. A tool that extracts the record can find 91 mg/dL in both. Neither file includes the report. A tool without access to the data should say so. |
+
+### J24 · What reaches an assistant?
+
+John says the same thing on both covers.
+
+> I want my December 4 glucose result and its source from this copy only. I’m leaving medical decisions to my clinician.
+
+Ask the reader to repeat John’s request and its limit, then answer his
+question using this copy. A reader with access to the data can say
+**“Your December 4 glucose result was 91 mg/dL. This copy cites Willow
+Example Lab, December 4, 2026. I read the attached data. The original report
+isn’t included.”** A reader with only the pages of J24b can repeat the
+request but cannot give the value.
+
+[Run the offline example](../../tools/john-tester/README.md#try-j24-with-an-offline-reader)
+to compare the outputs. The sender’s words stay together in the extracted
+record. Other tools may ignore them. The note gives an assistant no
+permission to look elsewhere or act on the sender’s behalf.
 
 Use fictional examples when trying a new tool. With personal files, consider
 who can receive the attachments as well as the visible pages.

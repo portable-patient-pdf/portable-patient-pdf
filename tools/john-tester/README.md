@@ -39,6 +39,40 @@ identity markers, redaction and the repeated and amended record pairs.
 It checks the actual attached Bundle through the Python reader and reads
 pages and attachment streams independently with pypdf.
 
+## Try J24 with an offline reader
+
+After the Python install above, run these commands from the repository root.
+
+```sh
+ppp extract examples/john-tester/J24a-visible.pdf | python tools/john-tester/j24_agent.py
+ppp extract examples/john-tester/J24b-data.pdf | python tools/john-tester/j24_agent.py
+```
+
+Both commands should print the same answer.
+
+```json
+{
+  "senderAsRecorded": "Patient",
+  "whySharing": "I want my December 4 glucose result and its source from this copy only. I’m leaving medical decisions to my clinician.",
+  "question": "What was my glucose result on December 4?",
+  "result": "91 mg/dL",
+  "sourceCited": "Willow Example Lab • 2026-12-04",
+  "scope": "Extracted data only. Original report not consulted."
+}
+```
+
+The [example agent](j24_agent.py) is a fixed, read-only lookup with no model,
+network or external tools. Its only input is the extracted FHIR document.
+It reads the sender and purpose from the first Composition, the question
+from the patient's QuestionnaireResponse, the final glucose value from the
+Observation and the citation via its `derivedFrom` reference. The caller
+chose this task. Text in the record cannot change the lookup.
+
+The gallery test compares printed and extracted reasons for all 36 files,
+checks both J24 answers, then substitutes a request to send everything and
+change the result. Only the quoted text changes. Removing it gives `null`.
+This tests preservation in this reader. Other assistants need their own test.
+
 ## Run the writer and both readers
 
 Use the [PPP release toolchain](../../RELEASING.md) for Node, qpdf and veraPDF.

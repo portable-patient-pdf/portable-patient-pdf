@@ -29,6 +29,32 @@ To run the browser smoke test, install `esbuild` and `playwright` in the consume
 
 If the Python reader is also installed, compare the two packages with `node node_modules/portable-patient-pdf/test/reader-parity.mjs /path/to/python`.
 
+## Why I’m sharing this
+
+In this checkout, `sharingReason(result.bundle)` reads the optional note for
+the outer document. Expect an untrusted string or `undefined`. A repeated
+or malformed note raises `TypeError`. The general reader still exposes the
+record. Report ambiguity separately from the clinical facts.
+
+```ts
+import { sharingReason, withSharingReason } from "portable-patient-pdf";
+
+const prepared = withSharingReason(result.bundle, "I’d like the next steps in writing.");
+const noteForCover = sharingReason(prepared);
+const withoutNote = withSharingReason(prepared, "");
+```
+
+Prepare a new document with the right author and identifiers. The helper
+clones its input and changes only the note. Show the same final text on the
+cover and in the data. For redacted shares, read it from the **transformed**
+Bundle supplied to the renderer. Check free text for remaining identifiers.
+The original writer accepts caller-prepared pages and cannot verify that
+their words agree with the data.
+
+Do not infer permission or a security label. Keep the sender’s own limits
+when summarizing. When changing recipients, start with a blank note.
+See [scope and examples](../design/sharing-reason.md).
+
 ## Original shares from prepared pages
 
 `writeOriginalPPP(input, runtime)` assembles an original-style share. Supply the exact UTF-8 bytes of an IPS FHIR document, a prepared PDF with the PPP page notices and any inline source pages, and an sRGB ICC profile. For embedded originals, supply the source bytes and reference their generated `source-N.ext` names and SHA-1 digests in the FHIR DocumentReferences.

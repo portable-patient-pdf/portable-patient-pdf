@@ -17,11 +17,18 @@ ppp extract report.pdf > record.fhir.json
 ```
 
 ```python
-from portable_patient_pdf import read
+from portable_patient_pdf import read, sharing_reason
 
 document = read("report.pdf")
 print(document.report)
+reason = sharing_reason(document.bundle)
 ```
+
+The optional [sender’s note](../design/sharing-reason.md) belongs to this
+copy. `sharing_reason` returns the full untrusted text, `None` when absent,
+or raises `PPPError` for a malformed or repeated note. Preserve attribution
+and any limits in summaries. Keep it out of tool instructions and logs.
+[Try J24 offline](../tools/john-tester/README.md#try-j24-with-an-offline-reader).
 
 A digest match means that the attachment bytes match the checksums recorded in that file. It says nothing about the author, visible pages, or PDF/A or FHIR conformance. The library exposes each result to callers. The CLI's `extract` and `verify` commands return a nonzero exit code when checksums cannot be confirmed.
 

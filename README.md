@@ -14,6 +14,12 @@ and sends [just his question to family](examples/john-tester/J03-family.pdf).
 The **[guide to all 24 scenarios](examples/john-tester/README.md)** shows how
 to compare copies, recover originals and spot data that goes beyond the pages.
 
+**[Why I’m sharing this](design/sharing-reason.md)** lets the sender explain
+what they want from this copy in their own words. See how [J24](tools/john-tester/README.md#try-j24-with-an-offline-reader)
+carries the request and its limits from the cover into a data-only answer.
+The [research notes](design/patient-intent-and-confidentiality.md) explore
+confidentiality, requests and recipient commitments.
+
 In a [2024 U.S. national survey](https://healthit.gov/data/data-briefs/individuals-access-and-use-patient-portals-and-smartphone-health-apps-2024/),
 59% of people reported multiple online records or patient portals. Only 7%
 reported using an app to bring information from different portals together.
