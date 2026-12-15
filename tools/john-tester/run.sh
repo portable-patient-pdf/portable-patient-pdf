@@ -10,7 +10,7 @@ export PYTHON="${PYTHON:-python3}" PYTHONPATH="$root/python/src" LC_ALL=C
 unset PYTHONOPTIMIZE
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/ppp-john.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
-cp "$here"/{records.py,pages.py,writer.mjs,verify.py} "$tmp/"
+cp "$here"/{records.py,pages.py,writer.mjs,verify.py,j24_agent.py} "$tmp/"
 cd "$tmp"
 mkdir data
 directory="$dest"
@@ -42,7 +42,7 @@ echo "PDF/A-3b passed on ${#batch[@]} PDFs."
 if [[ -n ${FHIR_VALIDATOR_JAR:-} ]]; then
     "${JAVA:-java}" -jar "$FHIR_VALIDATOR_JAR" data/*.json -version 4.0.1 -tx n/a \
         -ig hl7.fhir.uv.ips#2.0.1 -ig "$root/fhir/Questionnaire-health-story.json" \
-        -ig "$root/fhir/CodeSystem-section.json" \
+        -ig "$root/fhir/CodeSystem-section.json" -ig "$root/fhir/StructureDefinition-sharing-reason.json" \
         -profile 'http://hl7.org/fhir/uv/ips/StructureDefinition/Bundle-uv-ips|2.0.1' -output outcomes.json
     "$PYTHON" - <<'PY'
 from collections import Counter

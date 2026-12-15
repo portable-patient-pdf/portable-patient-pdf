@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 
 const [root, mode, directory] = process.argv.slice(2);
 const local = path => import(pathToFileURL(join(root, "typescript", path)));
-const { readPPP, writeOriginalPPP, writeRedactedPPP } = await local("dist/index.js");
+const { readPPP, writeOriginalPPP, writeRedactedPPP, sharingReason, withSharingReason } = await local("dist/index.js");
 const { collectProtectedEntries } = await local("dist/protected-values.js");
 const { default: makeQPDF } = await import(pathToFileURL(process.env.PPP_QPDF_MODULE ||
     join(root, "typescript/dist-qpdf/qpdf.mjs")));
@@ -36,7 +36,7 @@ const audience = {
 };
 
 function render(input) {
-    return JSON.parse(execFileSync(process.env.PYTHON, ["pages.py"], { input: JSON.stringify(input) }));
+    return JSON.parse(execFileSync(process.env.PYTHON, ["pages.py"], { input: JSON.stringify({ ...input, reason: sharingReason(input.bundle) }) }));
 }
 
 async function original(p, common) {
@@ -88,6 +88,7 @@ async function inspect(path, p, originalBytes) {
     assert.equal(result.redacted, p.style !== "original");
     assert.equal(result.dataDigest, "match");
     assert.equal(result.redactionDigest, p.style === "original" ? "not-applicable" : "match");
+    assert.ok(sharingReason(result.bundle), "expected a sender note on this example");
     if (originalBytes) assert.deepEqual(result.dataBytes, originalBytes);
     writeFileSync(join("data", p.slug + ".json"), result.dataBytes);
 }
@@ -99,6 +100,8 @@ for (const p of json("plans.json")) {
         await inspect(path, p);
         continue;
     }
+    p.bundle = withSharingReason(p.bundle, p.reason);
+    delete p.reason; // Both page renderers read the final structured note.
     // In J22, bind the exact J02 in this set, including the inner attachments.
     for (const s of p.sources.filter(s => s.key === "summary")) {
         const doc = p.bundle.entry.find(e => e.fullUrl === s.resource).resource;

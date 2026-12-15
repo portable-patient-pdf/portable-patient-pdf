@@ -82,6 +82,41 @@ def example(slug, title, story=QUESTION, docs=(), *, audience="clinician", style
                 proxy=proxy, pick=pick, printed=printed, medicines=medicines, allergy=allergy, listed=listed)
 
 
+# Illustrative choices by the sender of each copy. Never infer them from the
+# audience, redaction style, clinical data, or a previous export.
+REASONS = {
+    "J01": "I’m keeping both lab reports together for my own records.",
+    "J02": "I’d like to discuss my latest results with my specialist. I left my earlier report out.",
+    "J03": "I’m sending this question with permission. I’d like help remembering it at the visit.",
+    "J04": "I’d like my clinician to review the December results before my appointment.",
+    "J05": "I’d like to discuss my latest results. I included the earlier ones for comparison.",
+    "J06": "I’d like a second opinion on the two reports. I’m bringing just the lab history.",
+    "J07a": "I’d like to talk about how I felt on the walk. This is my own account.",
+    "J07b": "I’d like to share my observations with John’s clinician. I can only describe what I saw.",
+    "J08": "I want to prepare for the visit. I’d like the next steps in writing.",
+    "J09a": "I have no allergy information in this record. I’d like to check what’s missing.",
+    "J09b": "I’d like to confirm that my allergy history is still accurate.",
+    "J10a": "I’d like to discuss my list in person. I withheld the medication details from this copy.",
+    "J10b": "I’m asking about one medication. My full list is outside this copy.",
+    "J11": "I’d like to check which medications still belong on my current list.",
+    "J12": "I’d like help understanding the units on these two reports.",
+    "J13": "I’m preparing for a return visit. I’d like to review what has changed.",
+    "J14": "I’m keeping this report so I can find the original again.",
+    "J15a": "I’d like to check whether this is still the latest version.",
+    "J15b": "I’d like my clinician to compare this correction with the first report.",
+    "J16": "I’d like help deciding which reports to bring. I’ve shared only the list.",
+    "J17": "I want to check where this one result came from. I left out the report.",
+    "J18": "I’d like help finding a clearer copy. I left the scan out.",
+    "J19": "I’d like help remembering my appointment. I’ve shared only the reminder.",
+    "J20": "I’d like help with this reminder while keeping my name private.",
+    "J21a": "I’d like to review this note with my clinician.",
+    "J21b": "I’d like help remembering the written plan. I’m keeping the original private.",
+    "J22": "I’m saving the exact copy I shared earlier, including its attachments.",
+    "J23": "I’d like to start with the first November result, then review the medication list.",
+    "J24": "I want my December 4 glucose result and its source from this copy only. I’m leaving medical decisions to my clinician.",
+}
+
+
 def cases():
     # The first export is also the nested original in J22.
     yield example("J02-specialist", "My latest lab report", docs=REC)
@@ -261,7 +296,9 @@ def document(c):
         states[group] = "embedded" if slug.startswith("J22") else "printed"
     bundle = {"resourceType": "Bundle", "type": "document", "timestamp": STAMP, "entry": entries,
               "identifier": {"system": "urn:ietf:rfc:3986", "value": urn("export-" + slug)}}
-    return dict(slug=slug, title=c["title"], audience=c["audience"], style=c["style"], states=states,
+    key = slug.split("-")[0]
+    reason = REASONS[key] if key in REASONS else REASONS[key[:3]]
+    return dict(slug=slug, reason=reason, title=c["title"], audience=c["audience"], style=c["style"], states=states,
                 printed=printed, labs=len(labs), bundle=bundle, sources=sources, provenance=citations)
 
 

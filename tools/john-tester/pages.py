@@ -242,7 +242,7 @@ def describe(p, resources, sources):
                       "organizations or visits tied to entries. These records include no visits.")
     paragraphs.append("I drew this summary from the original records. Where they differ, the originals are correct.")
     paragraphs.append("I made these pages for people and included files for programs. ppp-data.fhir.json holds "
-                      "the record. ppp-manifest.json lists the contents.")
+                      "the record and my reason. ppp-manifest.json lists the contents.")
     if redacted:
         paragraphs.append("ppp-redaction.json describes the redaction. I included no original files.")
     shown = [s for s in sources if s["mode"] != "cited-only"]
@@ -309,26 +309,14 @@ def render(p):
     t(44, 125, maker + "    /    " + bundle["timestamp"][:10], 11, TEAL, True)
     f.band(147, 81, "#E5F2F0")
     f.band(147, 81, TEAL, width=4)
-    t(60, 168, "IN THIS COPY", 10, TEAL, True)
+    t(60, 168, "Why I’m sharing this", 12, TEAL, True)
+    # Give each sentence its own line so a limit is as visible as the request.
+    sentences = p["reason"].split(". ")
+    assert 1 <= len(sentences) <= 2
+    for i, sentence in enumerate(sentences):
+        t(60, 191 + 18*i, sentence + ("." if i+1 < len(sentences) else ""), 12, INK, limit=552)
     key = slug.split("-")[0]
-    assert f.paragraph(193, HIGHLIGHTS[key], 14, 18, INK, True, 60) < 232
-    purpose = {
-        "clinician": "I’d like help reviewing this selection at my visit. I’m sharing only part of my history.",
-        "care-recipient": "I’m keeping this selection for myself. I’ll keep a separate backup of my whole record.",
-        "family-member": "I’d like help preparing for the visit. I’m keeping other details private.",
-        "ai-assistant": "I’m asking for a reading of this copy only. I’m leaving medical decisions to my clinician.",
-    }[p["audience"]]
-    if slug.startswith("J07b"):
-        purpose = "I’d like to share my observations with John’s clinician. I can only describe what I saw."
-    if slug.startswith("J03"):
-        purpose = "I’m sending this question with permission. I’d like help remembering it at the visit."
-    if slug.startswith("J02"):
-        purpose = "I’d like to discuss my latest results with my specialist. I left my earlier report out."
-    if slug.startswith("J09a"):
-        purpose = "I have no allergy information in this record. I’d like to check what’s missing."
-    if slug.startswith("J10a"):
-        purpose = "I’d like to discuss my list in person. I withheld the medication details from this copy."
-    y = f.paragraph(251, purpose)
+    y = f.paragraph(251, HIGHLIGHTS[key], 11, 16, INK, True)
     if redacted:
         y = f.paragraph(y + 6, p["notice"], 10, 14, RUST)
     t(44, y + 23, "About this document", 17, INK, True)

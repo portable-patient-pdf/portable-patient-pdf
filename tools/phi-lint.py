@@ -26,6 +26,7 @@ reviewed_sources = {
     "bc8fb759118ee11ac3c5f27cd8a1557ed1901f4e1a3f9f854abb1b218e76dec8",  # Amendment
     "251e4b1337866fa4fb8ccd2e5cbee68788d8a442580d91307a137eedf3423632",  # Visit note
     "7f50a9531e5f4f36bec37631081ea36c5728671a9bcd37c8c41ec2525f852470",  # Nested J02
+    "41603876fe6120f9dcd670445b7082562681cec006453ed8ce5acf40e85555f4",  # Nested J02 with sharing reason
 }
 
 
