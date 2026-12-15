@@ -22,6 +22,7 @@ const groups = ["health-story", "labs", "vitals", "conditions", "medications", "
 const encode = new TextEncoder();
 const patient = "urn:uuid:00000000-0000-0000-0000-000000000001";
 const source = "urn:uuid:00000000-0000-0000-0000-000000000002";
+const security = "http://terminology.hl7.org/CodeSystem/v3-ObservationValue";
 const clinicalCase = "SYNTH-CASE-304812";
 const memberNumber = "SYNTH-MEMBER-781549";
 const fhir = encode.encode(JSON.stringify({
@@ -37,8 +38,18 @@ const fhir = encode.encode(JSON.stringify({
         { fullUrl: "urn:uuid:00000000-0000-0000-0000-000000000004", resource: {
             resourceType: "Observation",
             subject: { reference: patient },
+            meta: { security: [{ system: security, code: "AIAST", display: "Leona" }] },
             valueQuantity: { value: 5.4, unit: "mmol/L" },
             note: [{ text: `Local case ${clinicalCase}` }],
+        } },
+        { fullUrl: "urn:uuid:00000000-0000-0000-0000-000000000005", resource: {
+            resourceType: "QuestionnaireResponse", status: "completed",
+            source: { reference: patient }, subject: { reference: patient },
+            meta: { source: "private", lastUpdated: "2000-01-01T00:00:00Z", security: [
+                { system: security, code: "PATAST", display: "Leona" },
+                { system: "https://example.org/private", code: "AIAST" },
+                { system: security, code: "OTHER" },
+            ] },
         } },
     ],
 }));
@@ -77,6 +88,11 @@ try {
         assert.equal(read.dataDigest, "match");
         assert.equal(read.redaction.style, style);
         const [, patientEntry, sourceEntry, observation] = read.bundle.entry;
+        const story = read.bundle.entry[4].resource;
+        assert.deepEqual(story.meta, { security: [{ system: security, code: "PATAST" }] });
+        assert.deepEqual(observation.resource.meta, { security: [{ system: security, code: "AIAST" }] });
+        assert.equal(story.source.reference, patientEntry.fullUrl);
+        assert.equal(read.bundle.meta.security[0].code, style === "aliased" ? "PSEUDED" : "REDACTED");
         assert.equal(patientEntry.resource.identifier, undefined);
         if (style === "labeled") assert.equal(patientEntry.resource.name[0].given[0], "[Patient name]");
         assert.equal(sourceEntry.resource.content[0].attachment.hash, undefined);

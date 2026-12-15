@@ -23,6 +23,21 @@ function object(value: unknown): JsonObject | undefined {
         ? value as JsonObject : undefined;
 }
 
+// §7.3 records the origin of an assertion independently of the Bundle's
+// redaction label. Never copy version, tags, free text or private codings.
+function assertionLabels(meta: unknown): JsonObject[] {
+    const codings = object(meta)?.security;
+    if (!Array.isArray(codings)) return [];
+    const labels = new Set<string>();
+    for (const coding of codings) {
+        const item = object(coding);
+        if (item?.system === security && (item.code === "PATAST" || item.code === "AIAST")) {
+            labels.add(item.code);
+        }
+    }
+    return Array.from(labels, code => ({ system: security, code }));
+}
+
 function narrative(value: unknown): boolean {
     const node = object(value);
     return typeof node?.div === "string" && typeof node.status === "string";
@@ -125,6 +140,8 @@ export function redactStructuredRecord(
         }
         if (kind === "Patient") delete safeInput.birthDate;
         const output = walk(safeInput, "", 0) as JsonObject;
+        const labels = assertionLabels(resource.meta);
+        if (labels.length) output.meta = { security: labels };
         output.id = newURL.slice("urn:uuid:".length);
         if (kind === "Patient") {
             const birthDate = resource.birthDate;
