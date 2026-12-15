@@ -32,6 +32,10 @@ reviewed_sources = {
 def pdf_surfaces(contents, name, folder, depth=0):
     path = str(Path(folder) / f"review-{depth}.pdf")
     Path(path).write_bytes(contents)
+    if depth:
+        # Inspect decoded objects. ASCII85-encoded page streams can contain
+        # email-shaped character sequences that disappear on decoding.
+        yield command("qpdf", "--qdf", "--object-streams=disable", path, "-")
     yield command("pdftotext", path, "-")
     yield command("pdfinfo", path)
     for attachment in command("qpdf", "--list-attachments", path).decode().splitlines():
@@ -41,7 +45,6 @@ def pdf_surfaces(contents, name, folder, depth=0):
         payload = command("qpdf", f"--show-attachment={key}", path)
         if (depth < 2 and name.startswith("examples/john-tester/J")
                 and key in ("source-1.pdf", "source-2.pdf") and sha256(payload).hexdigest() in reviewed_sources):
-            yield payload
             yield from pdf_surfaces(payload, name, folder, depth + 1)
         elif b"\0" in payload or not key.endswith(".json"):
             candidates.add(("unexpected embedded file", name))
