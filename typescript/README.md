@@ -58,6 +58,20 @@ trusted files and smoke tests.
 and source notices. It passes transformed data and safe labels to the renderer.
 The final audit checks the assembled output and refuses it on a known-value hit.
 
+### Existing security labels
+
+Redaction keeps the HL7 confidentiality codes N, R and V and the ActCode
+NOREUSE on the Bundle or entry where they occurred. It retains only the
+system and code, separately from assertion labels PATAST and AIAST and
+the new export marker REDACTED or PSEUDED. Redacting never grants permission
+to reuse data. These labels need the recipient’s existing handling policies.
+
+If a Bundle or entry has an unsupported security label, or a marked provider
+would be removed, the redacted writer raises `HandlingReviewRequired` before
+rendering. Keep the original intact and refer the handling decision to the
+source or an authorized reviewer. Never retry by clearing labels or exporting
+the original instead. Ordinary viewing and extraction remain available.
+
 ### Why the writer checks the whole file
 
 A PPP is both a readable PDF and a portable health record. A recipient can

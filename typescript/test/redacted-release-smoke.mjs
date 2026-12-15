@@ -25,7 +25,10 @@ const source = "urn:uuid:00000000-0000-0000-0000-000000000002";
 const security = "http://terminology.hl7.org/CodeSystem/v3-ObservationValue";
 const clinicalCase = "SYNTH-CASE-304812";
 const memberNumber = "SYNTH-MEMBER-781549";
+const restricted = { system: "http://terminology.hl7.org/CodeSystem/v3-Confidentiality", code: "R" };
+const noReuse = { system: "http://terminology.hl7.org/CodeSystem/v3-ActCode", code: "NOREUSE" };
 const fhir = encode.encode(JSON.stringify({
+    meta: { security: [restricted] },
     resourceType: "Bundle", type: "document", entry: [
         { fullUrl: "urn:uuid:00000000-0000-0000-0000-000000000003", resource: {
             resourceType: "Composition", title: "Leona Valecrest summary", subject: { reference: patient },
@@ -47,8 +50,7 @@ const fhir = encode.encode(JSON.stringify({
             source: { reference: patient }, subject: { reference: patient },
             meta: { source: "private", lastUpdated: "2000-01-01T00:00:00Z", security: [
                 { system: security, code: "PATAST", display: "Leona" },
-                { system: "https://example.org/private", code: "AIAST" },
-                { system: security, code: "OTHER" },
+                restricted, { ...noReuse, display: "Leona" },
             ] },
         } },
     ],
@@ -70,6 +72,13 @@ const base = {
 const dir = await mkdtemp(join(tmpdir(), "ppp-redacted-release-"));
 const file = join(dir, "candidate.pdf");
 try {
+    const unknown = JSON.parse(new TextDecoder().decode(fhir));
+    unknown.meta.security.push({ system: "https://example.org/private", code: "OTHER" });
+    await assert.rejects(writeRedactedPPP({
+        ...base, style: "blocked", fhir: encode.encode(JSON.stringify(unknown)),
+        render: () => assert.fail("An unsupported label reached page rendering"),
+    }, { qpdf, validateOutput: async () => assert.fail("Unexpected output") }),
+    { name: "HandlingReviewRequired" });
     const previouslyExported = new Set();
     for (const style of ["blocked", "labeled", "aliased"]) {
         const result = await writeRedactedPPP({ ...base, style }, {
@@ -89,7 +98,8 @@ try {
         assert.equal(read.redaction.style, style);
         const [, patientEntry, sourceEntry, observation] = read.bundle.entry;
         const story = read.bundle.entry[4].resource;
-        assert.deepEqual(story.meta, { security: [{ system: security, code: "PATAST" }] });
+        assert.deepEqual(story.meta, { security: [{ system: security, code: "PATAST" }, restricted, noReuse] });
+        assert.deepEqual(read.bundle.meta.security.slice(1), [restricted]);
         assert.deepEqual(observation.resource.meta, { security: [{ system: security, code: "AIAST" }] });
         assert.equal(story.source.reference, patientEntry.fullUrl);
         assert.equal(read.bundle.meta.security[0].code, style === "aliased" ? "PSEUDED" : "REDACTED");

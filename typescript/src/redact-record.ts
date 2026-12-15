@@ -23,19 +23,37 @@ function object(value: unknown): JsonObject | undefined {
         ? value as JsonObject : undefined;
 }
 
-// §7.3 records the origin of an assertion independently of the Bundle's
-// redaction label. Never copy version, tags, free text or private codings.
-function assertionLabels(meta: unknown): JsonObject[] {
+/** Review the input locally. Never include a source label or identifier in errors. */
+export class HandlingReviewRequired extends TypeError {
+    override name = "HandlingReviewRequired";
+    constructor() {
+        super("A source handling label cannot be carried safely. Review the source before redacting.");
+    }
+}
+
+const confidentiality = "http://terminology.hl7.org/CodeSystem/v3-Confidentiality";
+const actCode = "http://terminology.hl7.org/CodeSystem/v3-ActCode";
+
+// Regenerate the export marker separately. Keep supported labels at their
+// original scope, never promoting a resource restriction to the whole file.
+function securityLabels(meta: unknown): { system: string; code: string }[] {
     const codings = object(meta)?.security;
-    if (!Array.isArray(codings)) return [];
-    const labels = new Set<string>();
+    if (codings === undefined) return [];
+    if (!Array.isArray(codings)) throw new HandlingReviewRequired();
+    const labels = new Map<string, { system: string; code: string }>();
     for (const coding of codings) {
-        const item = object(coding);
-        if (item?.system === security && (item.code === "PATAST" || item.code === "AIAST")) {
-            labels.add(item.code);
+        const { system, code } = object(coding) ?? {};
+        if (system === security && (code === "REDACTED" || code === "PSEUDED")) continue;
+        if ((system === security && (code === "PATAST" || code === "AIAST")) ||
+            (system === confidentiality && (code === "N" || code === "R" || code === "V")) ||
+            (system === actCode && code === "NOREUSE")) {
+            // Do not copy free text, identifiers, extensions, versions or display names.
+            labels.set(system + "|" + code, { system, code });
+        } else {
+            throw new HandlingReviewRequired();
         }
     }
-    return Array.from(labels, code => ({ system: security, code }));
+    return [...labels.values()];
 }
 
 function narrative(value: unknown): boolean {
@@ -68,6 +86,7 @@ export function redactStructuredRecord(
     if (original.resourceType !== "Bundle" || original.type !== "document" || !Array.isArray(original.entry)) {
         throw new TypeError("Expected an IPS document Bundle.");
     }
+    const bundleLabels = securityLabels(original.meta);
     const rows = original.entry.map(value => {
         const entry = object(value);
         const resource = object(entry?.resource);
@@ -147,7 +166,7 @@ export function redactStructuredRecord(
         }
         if (kind === "Patient") delete safeInput.birthDate;
         const output = walk(safeInput, "", 0) as JsonObject;
-        const labels = assertionLabels(resource.meta);
+        const labels = securityLabels(resource.meta);
         if (labels.length) output.meta = { security: labels };
         output.id = newURL.slice("urn:uuid:".length);
         if (kind === "Patient") {
@@ -194,6 +213,10 @@ export function redactStructuredRecord(
     for (const url of keep) {
         for (const target of links.get(url)!) keep.add(target);
     }
+    for (const { fullUrl, resource } of entry) {
+        // A provider removed along with its source attribution may itself be marked.
+        if (!keep.has(fullUrl) && resource.meta) throw new HandlingReviewRequired();
+    }
     for (const [old, url] of addresses) {
         if (!keep.has(url)) addresses.delete(old);
     }
@@ -203,7 +226,7 @@ export function redactStructuredRecord(
             resourceType: "Bundle", type: "document", id: crypto.randomUUID(),
             timestamp: generatedAt,
             identifier: { system: "urn:ietf:rfc:3986", value: "urn:uuid:" + crypto.randomUUID() },
-            meta: { security: [{ system: security, code: style === "aliased" ? "PSEUDED" : "REDACTED" }] },
+            meta: { security: [{ system: security, code: style === "aliased" ? "PSEUDED" : "REDACTED" }, ...bundleLabels] },
             entry: entry.filter(e => keep.has(e.fullUrl)),
         },
     };

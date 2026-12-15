@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { redactStructuredRecord } from "../dist/redact-record.js";
+import { redactStructuredRecord, HandlingReviewRequired } from "../dist/redact-record.js";
 
 const system = "http://terminology.hl7.org/CodeSystem/v3-ObservationValue";
 const patient = "urn:uuid:00000000-0000-4000-8000-000000000001";
@@ -13,10 +13,10 @@ for (const style of ["blocked", "labeled", "aliased"]) {
             row(2, { resourceType: "QuestionnaireResponse", source: { reference: patient },
                 meta: { profile: ["private"], tag: [{ code: "private" }], security: [
                     { system, code: "PATAST", display: "private", extension: [{ url: "private" }] },
-                    { system, code: "PATAST" }, { system, code: "AIAST" }, { system, code: "other" },
+                    { system, code: "PATAST" }, { system, code: "AIAST" },
                 ] } }),
             row(3, { resourceType: "Observation", meta: { security: [
-                { system: "private", code: "AIAST" }, { system, code: "REDACTED" },
+                { system, code: "REDACTED" },
             ] } }),
         ] };
         original.entry.unshift(row(4, { resourceType: "Composition", subject: { reference: patient } }));
@@ -58,4 +58,42 @@ test("drop source-only providers, preserve shared links and use the document mon
     assert.equal(shared[6].resource.agent[0].who.reference, shared[3].fullUrl);
     assert.equal(shared[3].resource.organization.reference, shared[4].fullUrl);
     assert.equal(shared[3].resource.practitioner.reference, shared[5].fullUrl);
+});
+
+const restricted = { system: "http://terminology.hl7.org/CodeSystem/v3-Confidentiality", code: "R" };
+const noReuse = { system: "http://terminology.hl7.org/CodeSystem/v3-ActCode", code: "NOREUSE" };
+function markedDocument(labels) {
+    return { resourceType: "Bundle", type: "document", meta: { security: [restricted] }, entry: [
+        row(0, { resourceType: "Composition", subject: { reference: patient } }),
+        row(1, { resourceType: "Patient", meta: { security: labels } }),
+    ] };
+}
+
+for (const style of ["blocked", "labeled", "aliased"]) {
+    test(style + " preserves source handling at the same scope, independent of Composition", () => {
+        for (const level of [undefined, "R"]) {
+            const original = markedDocument([{ ...restricted, version: "private" }, noReuse, noReuse]);
+            if (level) original.entry[0].resource.confidentiality = level;
+            const { bundle } = redactStructuredRecord(original, x => x, style, "2026-12-15T10:00:00Z");
+            assert.deepEqual(bundle.meta.security, [
+                { system, code: style === "aliased" ? "PSEUDED" : "REDACTED" }, restricted]);
+            assert.equal(bundle.entry[0].resource.confidentiality, level);
+            assert.deepEqual(bundle.entry[1].resource.meta.security, [restricted, noReuse]);
+            assert.doesNotMatch(JSON.stringify(bundle), /private/);
+        }
+    });
+}
+
+test("opaque labels require review without reflecting their data", () => {
+    const check = original => assert.throws(
+        () => redactStructuredRecord(original, x => x, "blocked", "2026-12-15T10:00:00Z"),
+        e => e instanceof HandlingReviewRequired && !e.message.includes("private"));
+    for (const value of [null, {}, [null], [{ system: "private", code: "AIAST" }],
+                         [{ system, code: "other" }], [{ ...noReuse, code: "private" }]]) {
+        check(markedDocument(value));
+        check({ ...markedDocument([]), meta: { security: value } });
+    }
+    const doc = markedDocument([]);
+    doc.entry.push(row(2, { resourceType: "Organization", meta: { security: [noReuse] } }));
+    check(doc);
 });
