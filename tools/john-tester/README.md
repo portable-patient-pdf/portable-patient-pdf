@@ -136,6 +136,26 @@ source with no original bytes. J22’s outer document carries one `attachment-on
 source, the complete J02. J13 and J15 test stable Observation identifiers
 in original exports. Matching identifiers alone never establish patient identity.
 
+## Read every page
+
+After checking the gallery, run this from the repository root with Poppler
+on your path. Choose a new output filename. Keep the generated copy local.
+
+```sh
+python3 tools/john-tester/editorial.py /tmp/john-tester-reading-copy.html
+```
+
+Open the HTML offline. Select a file to compare its actual pages with their
+complete extracted text. Turn wrapping off to inspect column alignment.
+The viewer starts with J02 and J25. The remainder follow in number order.
+It includes the pages visible in each PDF. For the file enclosed in J22,
+read J02 separately. Check data-only fields and originals with the readers.
+
+[Does it read well?](../../examples/john-tester/editorial-review.md)
+records the editorial review. Repeat it on changes. The viewer checks the
+gallery checksums, page counts, presence of text and separation of J25’s
+addresses from the prose. A person still needs to read the words in context.
+
 ### Review before publication
 
 Check the rendered pages and source files as well as the validation output.

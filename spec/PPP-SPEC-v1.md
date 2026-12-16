@@ -161,9 +161,11 @@ The title is for the reader, for example `Health summary for John Tester, 9 Dece
 
 1. The cover: the title; who prepared it, for whom, and when; who it is written for; then the sender's request and limits in the sender's own words (5.6).
 2. The **About this document** block (5.2), unless placed at the end as described below.
-3. The health story, when the composition prints it.
+3. The health story, when the composition prints it and the cover does not already include it.
 4. The summary: one table per printed group.
 5. The source documents' pages, when the composition prints them.
+
+A short health story MAY appear on the cover directly after the sender’s request and limits. When the cover includes the story, the writer SHALL identify the speaker and print the story only once.
 
 The writer SHALL include exactly one About block. It MAY follow the cover on the first or second page as above, or appear **last**, after all story, summary and source content, before the final page footer. For a short visit plan, the writer SHOULD put the block last, below any space for notes.
 

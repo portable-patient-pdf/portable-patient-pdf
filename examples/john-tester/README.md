@@ -12,8 +12,8 @@ invented reports, dates and values. They are for learning and testing.
 ## Start with J02
 
 1. On **page 1**, read **Why I’m sharing this**. John wants to review his
-   latest results. He left out the earlier report. Check **About this
-   document** for what travels and find his question near the bottom.
+   latest results. His question follows the note. **About this document**
+   lists what he included. He left out the earlier report.
 2. On **page 2**, find the glucose result. It says **91 mg/dL on December 4**.
    The last column points to page 1 of source 1.
 3. On **page 3**, find that value on the lab’s own page. The date and unit
@@ -162,6 +162,8 @@ Use fictional examples when trying a new tool. With personal files, consider
 who can receive the attachments as well as the visible pages.
 
 ## For readers and implementers
+
+- [Does it read well?](editorial-review.md) compares the full transcript and layout and records the changes made after review.
 
 - [Troubleshooting and expected failure behavior](troubleshooting.md) covers
   broken copies separately. Every file linked above is intended to work.

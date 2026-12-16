@@ -147,7 +147,19 @@ def verify(key):
     (story,) = of("QuestionnaireResponse").values()
     story_fields = {a["linkId"]: a["answer"][0]["valueString"] for a in story["item"]}
     stories[key] = story_fields["priorityQuestion"] if "priorityQuestion" in story_fields else story_fields["context"]
-    assert stories[key] in text[0]
+    assert text[0].count("About this document") == 1
+    opening, disclosure = text[0].split("About this document")
+    assert opening.index(notes[key]) < opening.index(stories[key])
+    scope = "redacted" if masked else "unredacted"
+    location = "at the end" if pages == 1 else "below"
+    assert f"This PDF includes {scope} data files. File details are {location}." in opening
+    assert all(name in disclosure for name in expected)
+    if key == "J03":
+        assert "The patient’s question" in opening and "The question is theirs." in disclosure
+    if key == "J10b":
+        assert "Partial list" in text[1]
+    if key == "J23b":
+        assert "My lab results, continued" in text[2]
     proxy = key in ("J03", "J07b")
     assert len(of("RelatedPerson")) == int(proxy)
     assert summary["author"] == [{"reference": next(iter(of("RelatedPerson"))) if proxy else patient}]
@@ -265,7 +277,7 @@ def verify(key):
         page = text[0]
         assert page.count("About this document") == 1
         front, details = page.split("About this document")
-        assert front.index("data files without redaction. File details are at the end.") < front.index("Why I’m sharing this")
+        assert front.index("unredacted data files. File details are at the end.") < front.index("Why I’m sharing this")
         assert front.index(stories[key]) < front.index("Demo tablet A") < front.index("My notes before I leave")
         assert "Where to send changes" in front and "Partial list" in front
         assert "1 story and 2 medicines" in details and "name, birth date and sex" in details
@@ -314,6 +326,7 @@ assert summaries["J24a"] == summaries["J24b"] == {
 }
 assert stories["J02"] == stories["J01"] == stories["J03"] == "Which results should we review together?"
 assert "in writing" in stories["J08"]
+assert all("bring my medicine list" in stories[k] for k in ("J19a", "J19b", "J20a", "J20b"))
 assert "[redacted]" in stories["J19a"] and "[Patient name]" in stories["J19b"]
 assert "«Robin» «Finch»" in stories["J20a"] == stories["J20b"]
 assert reports["J02", 0] == reports["J01", 0] == reports["J04a", 0]

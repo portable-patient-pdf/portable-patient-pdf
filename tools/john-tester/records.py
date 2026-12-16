@@ -87,34 +87,34 @@ def example(slug, title, story=QUESTION, docs=(), *, audience="clinician", style
 REASONS = {
     "J01": "I’m keeping both lab reports together for my own records.",
     "J02": "I’d like to discuss my latest results with my specialist. I left my earlier report out.",
-    "J03": "I’m sending this question with permission. I’d like help remembering it at the visit.",
+    "J03": "I’m sending this question with permission. The patient would like help remembering to ask it at the visit.",
     "J04": "I’d like my clinician to review the December results before my appointment.",
     "J05": "I’d like to discuss my latest results. I included the earlier ones for comparison.",
     "J06": "I’d like a second opinion on the two reports. I’m bringing just the lab history.",
-    "J07a": "I’d like to talk about how I felt on the walk. This is my own account.",
-    "J07b": "I’d like to share my observations with John’s clinician. I can only describe what I saw.",
-    "J08": "I want to prepare for the visit. I’d like the next steps in writing.",
-    "J09a": "I have no allergy information in this record. I’d like to check what’s missing.",
+    "J07a": "I’d like to know what to watch for on my next walk.",
+    "J07b": "I’d like John’s clinician to know that we paused on the walk.",
+    "J08": "I want to leave the visit with a plan I can refer to at home.",
+    "J09a": "I’d like to fill in a gap in my record before my next visit.",
     "J09b": "I’d like to confirm that my allergy history is still accurate.",
-    "J10a": "I’d like to discuss my list in person. I withheld the medication details from this copy.",
+    "J10a": "I’d prefer to go over my medicines in person.",
     "J10b": "I’m asking about one medication. My full list is outside this copy.",
     "J11": "I’d like to check which medications still belong on my current list.",
     "J12": "I’d like help understanding the units on these two reports.",
     "J13": "I’m preparing for a return visit. I’d like to review what has changed.",
     "J14": "I’m keeping this report so I can find the original again.",
-    "J15a": "I’d like to check whether this is still the latest version.",
+    "J15a": "I want to make sure we’re looking at the same report.",
     "J15b": "I’d like my clinician to compare this correction with the first report.",
     "J16": "I’d like help deciding which reports to bring. I’ve shared only the list.",
-    "J17": "I want to check where this one result came from. I left out the report.",
+    "J17": "I want to track down the original lab report.",
     "J18": "I’d like help finding a clearer copy. I left the scan out.",
-    "J19": "I’d like help remembering my appointment. I’ve shared only the reminder.",
+    "J19": "I’d like help remembering what to bring to my visit.",
     "J20": "I’d like help with this reminder while keeping my name private.",
     "J21a": "I’d like to review this note with my clinician.",
     "J21b": "I’d like help remembering the written plan. I’m keeping the original private.",
     "J22": "I’m saving the exact copy I shared earlier, including its attachments.",
     "J23": "I’d like to start with the first November result, then review the medication list.",
     "J24": "I want my December 4 glucose result and its source from this copy only. I’m leaving medical decisions to my clinician.",
-    "J25": "My discharge sheet and portal disagree about tablet B. I’d like to check just these two medicines.",
+    "J25": "My discharge sheet and portal disagree about tablet B.",
 }
 
 
@@ -123,8 +123,8 @@ def cases():
     yield example("J02-specialist", "My latest lab report", docs=REC)
     yield example("J01-archive", "My two lab reports", docs=PAIR, audience=SELF)
     yield example("J03-family", "A question for my family", style="blocked", audience=FAMILY, proxy=True)
-    yield example("J04a-attached", "My report with its original", docs=REC)
-    yield example("J04b-pages", "My report on the page", docs=[("recent", "pages-only")])
+    yield example("J04a-attached", "My report with the original file", docs=REC)
+    yield example("J04b-pages", "My report without the original file", docs=[("recent", "pages-only")])
     for letter, count in [("a", 4), ("b", 0)]:
         yield example("J05" + letter + "-summary", "My short summary", docs=CITED, printed=count)
     yield example("J06-opinion", "A second opinion", "How do the results from these two labs fit together?", PAIR)
@@ -150,7 +150,7 @@ def cases():
                   [("scan", "not-shown")], style="blocked", audience=FAMILY)
     for slug, style in [("J19a-blocked", "blocked"), ("J19b-labeled", "labeled"),
                         ("J20a-alias", "aliased"), ("J20b-alias", "aliased")]:
-        yield example(slug, "My appointment reminder", "My visit reminder says John Tester.",
+        yield example(slug, "My appointment reminder", "My visit reminder says John Tester. I need to bring my medicine list.",
                       style=style, audience=FAMILY)
     yield example("J21a-note", "My original note", "Which part of this note matters?", [("note", BOTH)])
     yield example("J21b-text", "The shareable text", "Which part of this note matters?",
@@ -231,10 +231,10 @@ def document(c):
     fields = [("priorityQuestion" if c["story"].endswith("?") else "context", c["story"])]
     if visit:
         fields = [
-            ("chiefConcern", "I stopped Demo tablet B on December 9 when I left the hospital. "
+            ("chiefConcern", "I stopped taking Demo tablet B when I left the hospital on December 9. "
              "My portal still shows it as active."),
             ("priorityQuestion", c["story"]),
-            ("context", "How can I report future changes? Can I use the portal?"),
+            ("context", "How should I report changes to my medicines? Can I use the portal?"),
         ]
     account = " ".join(answer for _, answer in fields)
     story = add("QuestionnaireResponse", "story-" + account, status="completed", subject=patient,

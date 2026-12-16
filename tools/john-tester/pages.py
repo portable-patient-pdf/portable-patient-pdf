@@ -169,17 +169,14 @@ HIGHLIGHTS = {
     "J03": "One question in the patient’s words. No lab results or reports.",
     "J04a": "I included the report on page 3 and as a separate file.",
     "J04b": "I included the report on page 3 without attaching its file.",
-    "J05a": "I printed four results. All twelve travel in the data.",
-    "J05b": "I included twelve results in the data only.",
+    "J05a": "Four results are on page 2. All twelve are in the data file.",
+    "J05b": "All twelve results are in the data file. None are printed.",
     "J06": "My December and June reports came from different labs.",
-    "J07a": "My account of how I felt during a walk.",
-    "J07b": "My own observations as John’s care partner.",
-    "J08": "My preference for written instructions after the visit.",
     "J09a": "My allergy history is missing from this record.",
     "J09b": "I reported no known allergies. My statement is on page 2.",
     "J10a": "I left my medication list out of this copy.",
     "J10b": "One medication on page 2. This is a partial list.",
-    "J11": "My list includes a medication I stopped taking.",
+    "J11": "Page 2 shows what I take now and what I stopped.",
     "J12": "Two glucose results in different units on page 2.",
     "J13a": "Four results from my December 4 report.",
     "J13b": "My four earlier results plus one from December 11.",
@@ -187,19 +184,19 @@ HIGHLIGHTS = {
     "J15a": "The first version of my December 4 glucose result.",
     "J15b": "The lab corrected my December 4 result on December 6.",
     "J16": "Two report titles and dates. I left the reports out.",
-    "J17": "One result on page 2. I cited the report without sending it.",
+    "J17": "Page 2 names the lab and gives the report date. I left out the report.",
     "J18": "A notice on page 2 explains why I left out the scan.",
     "J19a": "I replaced my name with redaction marks in my story.",
-    "J19b": "I replaced my name with labels in the story below.",
+    "J19b": "I replaced each part of my name with a label.",
     "J20a": "My reminder uses an alias. This is the first copy.",
     "J20b": "My reminder uses the same alias in this second copy.",
-    "J21a": "My visit note on page 2 and a copy of the original file.",
+    "J21a": "My note is on page 2. The original is also attached.",
     "J21b": "Redacted words from my visit note appear on page 2.",
     "J22": "I enclosed a separate three-page PDF with its own files.",
     "J23a": "One result on page 2. My medication list on page 3.",
     "J23b": "Results on pages 2 and 3. My medication list on page 4.",
     "J24a": "One glucose result on page 2 and in the data.",
-    "J24b": "One glucose result in the data only.",
+    "J24b": "The glucose result is in the data file only.",
 }
 
 
@@ -208,53 +205,53 @@ def describe(p, resources, sources):
     slug = p["slug"]
     redacted = p["style"] != "original"
     if slug.startswith("J03"):
-        intro = "I made this custom copy on the patient’s behalf."
+        intro = "I prepared this custom copy for the patient. The question is theirs."
     elif slug.startswith("J07b"):
-        intro = "I’m Sylvie Samplewell, John Tester’s sister. I prepared this custom copy for him."
+        intro = "I’m Sylvie Samplewell, John Tester’s sister. I chose what to share for him in this custom copy."
     else:
-        intro = "I chose what to include in this custom copy."
-    paragraphs = [intro + " My one health story appears here and in the data."]
+        intro = "I chose what to share in this custom copy."
+    paragraphs = [intro + " I included one personal account here and in the data file."]
     n = p["labs"]
     if n:
         k = p["printed"]
         if k == 0:
-            line = f"I included {n} lab result{'s' if n > 1 else ''} only in the data. None appears on these pages."
+            line = f"I included {n} lab result{'s' if n > 1 else ''} only in the data file."
         elif k < n:
-            line = f"I printed {k} of {n} lab results. The data holds all {n}, including {n-k} earlier results."
+            line = f"I printed the latest {k} of {n} lab results. The data file includes all {n}."
         else:
-            line = f"I printed {n} lab result{'s' if n > 1 else ''} and included the same results in the data."
+            line = f"I included {n} lab result{'s' if n > 1 else ''} on the pages and in the data file."
         paragraphs.append(line)
     if resources["MedicationStatement"]:
-        paragraphs.append("I printed both medication entries and included both in the data."
+        paragraphs.append("I included two medicines on the pages and in the data file."
                           if len(resources["MedicationStatement"]) == 2
-                          else "I printed one medication and included it in the data. My list is partial.")
+                          else "I included one medicine on the pages and in the data file. My list is partial.")
     if resources["AllergyIntolerance"]:
-        paragraphs.append("I printed one allergy statement and included it in the data.")
+        paragraphs.append("I included one allergy statement on the pages and in the data file.")
     if p["states"].get("document-list"):
-        paragraphs.append("I printed two report listings from the data. Neither report travels with this list.")
+        paragraphs.append("I listed two reports here and in the data file. I left both reports out.")
     if redacted:
         person = resources["Patient"][0]
-        paragraphs.append(f"I masked names. The data retains birth year {person['birthDate']} and sex "
-                          f"({person['gender']}). This copy could still be recognizable.")
+        paragraphs.append(f"I masked names. Birth year ({person['birthDate']}) and sex ({person['gender']}) "
+                          "remain in the data file. Someone may still recognize the patient.")
     else:
-        paragraphs.append(f"I included John Tester’s name, birth date ({DOB}) and sex (male) in the data.")
-    paragraphs.append("I left out addresses, phone, email, patient numbers and contacts. I kept any clinicians, "
-                      "organizations or visits tied to entries. These records include no visits.")
-    paragraphs.append("I drew this summary from the original records. Where they differ, the originals are correct.")
-    paragraphs.append("I made these pages for people and included files for programs. ppp-data.fhir.json holds "
-                      "the record and my reason. ppp-manifest.json lists the contents.")
+        who = "John Tester’s" if slug.startswith("J07b") else "my"
+        paragraphs.append(f"The data file includes {who} name, birth date ({DOB}) and sex (male).")
+    paragraphs.append("I kept any linked clinicians and organizations. No visits are linked.")
+    paragraphs.append("I summarized the records. If I copied a detail incorrectly, the original is correct.")
+    paragraphs.append("These pages are for people. For software, I attached ppp-data.fhir.json (record and reason) "
+                      "and ppp-manifest.json (inventory).")
     if redacted:
-        paragraphs.append("ppp-redaction.json describes the redaction. I included no original files.")
+        paragraphs.append("I attached ppp-redaction.json (what I masked). I left out all original files.")
     shown = [s for s in sources if s["mode"] != "cited-only"]
     if shown:
-        paragraphs.append(f"I included {len(shown)} source document{'s' if len(shown)>1 else ''} in this form.")
+        paragraphs.append(f"My selection includes {len(shown)} source document{'s' if len(shown)>1 else ''}.")
     for i, source in enumerate(sources):
         mode = source["mode"]
         label = source["label"]
         name = f"source-{i+1}.pdf"
         page = source.get("page")
         if mode == "pages-and-attachment":
-            paragraphs.append(f"I showed {label} on page {page} and attached it as {name}.")
+            paragraphs.append(f"{label} appears on page {page}. I attached the original as {name}.")
         elif mode == "pages-only":
             paragraphs.append(f"I showed {label} on page {page}. I omitted its file to save space.")
         elif mode == "attachment-only":
@@ -266,8 +263,8 @@ def describe(p, resources, sources):
     if slug.startswith(("J12", "J15a")):
         paragraphs.append("The first report also shows three results outside my selected summary.")
     count = len(sources) - len(shown)
-    paragraphs.append(f"I cited {count} more report{'s' if count>1 else ''} without including the files or pages."
-                      if count else "I cited no other reports.")
+    paragraphs.append(f"I cited {count} report{'s' if count>1 else ''} without including the files or pages."
+                      if count else ("I cited no other reports." if shown else "I cited no reports and attached none."))
     return paragraphs
 
 
@@ -283,14 +280,14 @@ def visit_plan(p, by_type):
     text(376, 81, "John Tester", 15, INK, True)
     text(376, 98, "Born April 12, 1978", 10, DIM)
     text(44, 109, "I made this for my care team and me.", 11, DIM)
-    text(44, 129, "I included data files without redaction. File details are at the end.", 9, DIM)
+    text(44, 129, "This PDF includes unredacted data files. File details are at the end.", 9, DIM)
 
-    sheet.band(146, 109, "#E7F3F0")
-    sheet.band(146, 109, TEAL, width=3)
+    sheet.band(146, 101, "#E7F3F0")
+    sheet.band(146, 101, TEAL, width=3)
     text(58, 168, "Why I’m sharing this", 11, TEAL, True)
     end = sheet.paragraph(190, p["reason"], 12, 17, x=58)
-    assert end <= 225
-    text(58, 238, answers["priorityQuestion"], 18, INK, True)
+    assert end <= 209
+    text(58, 227, answers["priorityQuestion"], 18, INK, True)
     end = sheet.paragraph(279, answers["chiefConcern"], 12, 17)
     assert end <= 315
 
@@ -311,21 +308,20 @@ def visit_plan(p, by_type):
         text(44, y, label, 11, DIM)
         sheet.band(y + 4, 0.7, "#899CA5", start, 568 - start)
 
-    sheet.band(639)
-    text(44, 656, "About this document", 9, INK, True)
+    # Each sentence and address occupies a full line, including in a plain-text copy.
+    sheet.band(628)
+    text(44, 643, "About this document", 10, INK, True)
     for i, line in enumerate([
-        "I chose 1 story and 2 medicines for this custom summary, on paper and in data.",
-        "My data include my name, birth date and sex. No clinicians, organizations",
-        "or visits are linked. I cited no reports and attached none.",
-        "I summarized my records. Where they differ, the originals are correct.",
-        "My page is for people. My attachments for software are ppp-data.fhir.json",
-        "(record) and ppp-manifest.json (inventory).",
+        "My custom summary includes 1 story and 2 medicines on this page and in the data file.",
+        "I included my name, birth date and sex. No clinicians, organizations or visits are linked. I cited no reports and attached none.",
+        "I summarized my records. If I copied a detail incorrectly, the original is correct.",
+        "This page is for people. For software, I attached ppp-data.fhir.json (record and reason) and ppp-manifest.json (inventory).",
     ]):
-        text(44, 670 + 10 * i, line, 8, DIM, limit=368)
-    text(384, 656, "Portable Patient PDF, version 1", 8, INK, True)
+        text(44, 655 + 10.5 * i, line, 8, DIM)
+    text(44, 697, "Portable Patient PDF, version 1", 8, INK, True)
     for i, (name, path) in enumerate([("Specification", "spec/1/"), ("About", "about/"), ("Reading", "read/")]):
-        text(384, 670 + 20 * i, name, 8, DIM, True)
-        text(384, 680 + 20 * i, URL + path, 8, TEAL, link=URL + path)
+        text(44, 708 + 10 * i, name, 8, DIM, True)
+        text(111, 708 + 10 * i, URL + path, 8, TEAL, link=URL + path)
     sheet.finish(1, 1)
     sheet.save()
 
@@ -370,37 +366,44 @@ def render(p):
     elif slug.startswith("J02"):
         maker += ", with typing help"
     t(44, 125, maker + "    /    " + bundle["timestamp"][:10], 11, TEAL, True)
-    f.band(147, 81, "#E5F2F0")
-    f.band(147, 81, TEAL, width=4)
-    t(60, 168, "Why I’m sharing this", 12, TEAL, True)
-    # Give each sentence its own line so a limit is as visible as the request.
-    sentences = p["reason"].split(". ")
-    assert 1 <= len(sentences) <= 2
-    for i, sentence in enumerate(sentences):
-        t(60, 191 + 18*i, sentence + ("." if i+1 < len(sentences) else ""), 12, INK, limit=552)
+    scope = "redacted" if redacted else "unredacted"
+    location = "at the end" if last == 1 else "below"
+    t(44, 144, f"This PDF includes {scope} data files. File details are {location}.", 9, DIM)
     key = slug.split("-")[0]
-    y = f.paragraph(251, HIGHLIGHTS[key], 11, 16, INK, True)
+    f.band(161, 84, "#E5F2F0")
+    f.band(161, 84, TEAL, width=4)
+    t(58, 182, "Why I’m sharing this", 12, TEAL, True)
+    assert f.paragraph(205, p["reason"], 12, 17, x=58) <= 240
+    if key == "J03":
+        heading = "The patient’s question"
+    elif key == "J07b":
+        heading = "What I noticed"
+    else:
+        heading = "My question" if story.endswith("?") else "In my own words"
+    t(44, 275, heading, 12, TEAL, True)
+    y = f.paragraph(302, story, 16, 20, INK, True)
+    if key in HIGHLIGHTS:
+        y = f.paragraph(y + 9, HIGHLIGHTS[key], 11, 16)
     if redacted:
         y = f.paragraph(y + 6, p["notice"], 10, 14, RUST)
-    t(44, y + 23, "About this document", 17, INK, True)
-    y += 48
+    # Keep the disclosure visibly separate from the sender’s question.
+    f.band(409)
+    assert y <= 405, (slug, y)
+    t(44, 433, "About this document", 13, INK, True)
+    y = 453
     for line in describe(p, by_type, sources):
-        y = f.paragraph(y, line, 10.3, 14) + 2
-    assert y <= 583, (slug, y)
-    t(44, 594, "Portable Patient PDF, version 1", 10, TEAL, True)
+        y = f.paragraph(y, line, 9.5, 13) + 2
+    assert y <= 663, (slug, y)
+    t(44, 675, "Portable Patient PDF, version 1", 9.5, TEAL, True)
     for i, (label, path) in enumerate([("Specification", "spec/1/"), ("About", "about/"), ("Reading", "read/")]):
-        t(44, 611 + i * 15, label, 10, DIM)
-        t(135, 611 + i * 15, URL + path, 10, TEAL, link=URL + path)
-    f.band(655)
-    t(44, 675, "Health story   /   " + ("Care partner account" if slug.startswith("J07b") else "Patient account"),
-      12, TEAL, True)
-    assert f.paragraph(699, story, 12, 16) <= 731
+        t(44, 689 + i * 14, label, 9, DIM)
+        t(123, 689 + i * 14, URL + path, 9, TEAL, link=URL + path)
     f.finish(1, last)
 
     for start in range(0, count, 14):
         f.masthead("JOHN TESTER   /   RESULTS", "FICTIONAL EXAMPLE")
-        t(44, 104, "My lab results", 24, INK, True)
-        t(44, 131, "Fictional ranges use the unit in each row. The reports contain no flags.", 11, DIM)
+        t(44, 104, "My lab results" if not start else "My lab results, continued", 24, INK, True)
+        t(44, 131, "Each range uses the unit in its row. These fictional results have no flags.", 11, DIM)
         rows = []
         for lab, citation in zip(by_type["Observation"][start:start+14], p["provenance"][start:start+14], strict=True):
             if len(rows) + start == count:
@@ -422,6 +425,8 @@ def render(p):
         f.masthead("JOHN TESTER   /   SUMMARY", "FICTIONAL EXAMPLE")
         if by_type["MedicationStatement"]:
             t(44, 104, "My medications", 23, INK, True)
+            t(44, 131, "Partial list. I chose one medicine to discuss." if key == "J10b" else
+              "I marked which medicine I take and which one I stopped.", 11, DIM)
             rows = [[r["medicationCodeableConcept"]["text"], {"active": "Taking", "stopped": "Stopped"}[r["status"]]]
                     for r in by_type["MedicationStatement"]]
             f.grid(156, ["Medication", "Status"], rows, [52, 350], 40)
