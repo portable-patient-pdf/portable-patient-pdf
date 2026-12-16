@@ -64,10 +64,27 @@ helper explains why they’re sending the copy. John’s question stays his.
 
 [Try the note with a fictional record](https://portable-patient-pdf.github.io/about/why/).
 
+## J25 · One page for the appointment
+
+[Open John’s visit plan (PDF)](J25-visit.pdf). His discharge sheet and portal
+disagree about a medicine. John brings a question, his account of what he
+takes and room to write down the answer. The two medicines are a selection.
+Neither the discharge sheet nor a portal record is attached.
+
+John keeps one copy. He can offer another to the medical assistant or
+practitioner if he wants them to see everything on it. Before leaving, he
+can note what was decided, who will follow up and how to send future changes.
+Notes on paper stay on that copy.
+
+The notice near the top points to **About this document** at the bottom.
+The digital file includes John’s account and both medication entries as
+data. A reader can check the dose, status and questions against the page.
+His report that he stopped a medicine does not change a prescription.
+
 ## Find an example by task
 
 Each link below opens a PDF. In GitHub’s preview, use **Download raw file**
-to keep the original. All 36 files include one story, a structured record
+to keep the original. All 37 files include one story, a structured record
 (`ppp-data.fhir.json`) and an inventory (`ppp-manifest.json`). The seven
 redacted files also include `ppp-redaction.json`. Unless the row says otherwise,
 the copy is unredacted, written for a clinician, and includes only the stated
@@ -77,6 +94,7 @@ selection. No report file travels unless the row says it is attached.
 
 | Question | Open and compare | What to check |
 | --- | --- | --- |
+| J25 · What can I bring to my appointment? | [One-page plan](J25-visit.pdf) | Find the main question, the stopped medicine and space for the answer. Look for the short disclosure at the end. |
 | J04 · Will this fit a portal’s size limit? | [With original](J04a-attached.pdf) · [Pages only](J04b-pages.pdf) | Both have four results and show the same lab page. Only the larger copy lets you recover the original report file. Both retain the structured data. |
 | J05 · Does a shorter PDF reveal less? | [Four results printed](J05a-summary.pdf) · [None printed](J05b-summary.pdf) | **Both send 12 results.** The first prints the December four. The second has one page. Both cite two reports and carry neither report. For just four results, choose [J02](J02-specialist.pdf). |
 | J06 · What does a second clinician need? | [Second opinion](J06-opinion.pdf) | Find the question, 12 results and both lab names. Match two attached reports to pp. 3–4. The same evidence as J01 goes with a different request. |

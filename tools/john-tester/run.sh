@@ -49,7 +49,7 @@ from collections import Counter
 import json
 from pathlib import Path
 entries = json.loads(Path("outcomes.json").read_text())["entry"]
-assert len(entries) == 36 and all(e["resource"]["resourceType"] == "OperationOutcome" for e in entries)
+assert len(entries) == 37 and all(e["resource"]["resourceType"] == "OperationOutcome" for e in entries)
 issues = [i for e in entries for i in e["resource"]["issue"]]
 print("FHIR results with terminology disabled", Counter(i["severity"] for i in issues))
 errors = [i for i in issues if i["severity"] in ("error", "fatal")]

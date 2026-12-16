@@ -39,6 +39,13 @@ identity markers, redaction and the repeated and amended record pairs.
 It checks the actual attached Bundle through the Python reader and reads
 pages and attachment streams independently with pypdf.
 
+## Check the single-page appointment plan
+
+[J25](../../examples/john-tester/J25-visit.pdf) has a first-page notice and
+an 8-point disclosure after the clinical content and writing space. The
+gallery checks placement, size, reasons, dosages, statuses, attachment names,
+links and the extracted story. The ruled spaces are blank on purpose.
+
 ## Try J24 with an offline reader
 
 After the Python install above, run these commands from the repository root.
@@ -68,7 +75,7 @@ from the patient's QuestionnaireResponse, the final glucose value from the
 Observation and the citation via its `derivedFrom` reference. The caller
 chose this task. Text in the record cannot change the lookup.
 
-The gallery test compares printed and extracted reasons for all 36 files,
+The gallery test compares printed and extracted reasons for all 37 files,
 checks both J24 answers, then substitutes a request to send everything and
 change the result. Only the quoted text changes. Removing it gives `null`.
 This tests preservation in this reader. Other assistants need their own test.
@@ -92,7 +99,7 @@ tools/john-tester/run.sh build
 
 `check` reads the committed PDFs without changing them. It can skip HL7
 validation if the JAR is unset. `build` requires the JAR. It regenerates
-all 36 examples together in a private temporary directory, then copies the
+all 37 examples together in a private temporary directory, then copies the
 verified files and `SHA256SUMS` into the gallery. Use an absolute `JAVA` path
 to override `java`. An existing matching PPP WebAssembly build can replace
 the `build:qpdf` step by setting `PPP_QPDF_MODULE` to its absolute `qpdf.mjs`

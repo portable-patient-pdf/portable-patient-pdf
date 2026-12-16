@@ -6,12 +6,16 @@ report on page 3. John and his records are fictional.
 
 Portable Patient PDF (PPP) lets a patient or trusted helper keep and share
 a clinical record in one file. The pages open in an ordinary PDF viewer.
-The first page explains what travels with the record, including any original
+The disclosure explains what travels with the record, including any original
 files and the structured FHIR data that compatible software can read.
 
 John keeps [two reports in his archive](examples/john-tester/J01-archive.pdf)
 and sends [just his question to family](examples/john-tester/J03-family.pdf).
-The **[guide to all 24 scenarios](examples/john-tester/README.md)** shows how
+
+[Print John’s one-page appointment plan](examples/john-tester/J25-visit.pdf).
+His question comes first. A short notice points to the file details at the end.
+
+The **[guide to all 25 scenarios](examples/john-tester/README.md)** shows how
 to compare copies, recover originals and spot data that goes beyond the pages.
 
 **[Why I’m sharing this](design/sharing-reason.md)** lets the sender explain

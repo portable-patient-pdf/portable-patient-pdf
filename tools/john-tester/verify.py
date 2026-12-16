@@ -33,6 +33,7 @@ answers = {
     "J21a": (2, 0, 0, "B"), "J21b": (2, 0, 0, "T"), "J22": (1, 0, 0, "A"),
     "J23a": (3, 1, 1, "C"), "J23b": (4, 26, 26, "C"),
     "J24a": (2, 1, 1, "C"), "J24b": (1, 0, 1, "C"),
+    "J25": (1, 0, 0, ""),
 }
 modes = dict(B="pages-and-attachment", P="pages-only", C="cited-only",
              N="not-shown", T="text-only", A="attachment-only")
@@ -41,7 +42,7 @@ styles = dict(J03="blocked", J18="blocked", J19a="blocked", J19b="labeled",
 schemas = {k: Draft202012Validator(json.loads((root / "spec" / f"ppp-{k}.schema.json").read_text()))
            for k in ("manifest", "redaction")}
 paths = sorted(directory.glob("*.pdf"))
-assert len(paths) == len(answers) == 36
+assert len(paths) == len(answers) == 37
 files = {p.name.split("-")[0]: p for p in paths}
 assert files.keys() == answers.keys()
 guide = (root / "examples/john-tester/README.md").read_text()
@@ -144,7 +145,8 @@ def verify(key):
         assert summarize(extracted) == {**summaries[key], "whySharing": None}
 
     (story,) = of("QuestionnaireResponse").values()
-    stories[key] = story["item"][0]["answer"][0]["valueString"]
+    story_fields = {a["linkId"]: a["answer"][0]["valueString"] for a in story["item"]}
+    stories[key] = story_fields["priorityQuestion"] if "priorityQuestion" in story_fields else story_fields["context"]
     assert stories[key] in text[0]
     proxy = key in ("J03", "J07b")
     assert len(of("RelatedPerson")) == int(proxy)
@@ -176,7 +178,7 @@ def verify(key):
     selected = {"health-story": "printed"}
     if total:
         selected["labs"] = "printed" if printed else "embedded"
-    if key in ("J10b", "J11", "J23a", "J23b"):
+    if key in ("J10b", "J11", "J23a", "J23b", "J25"):
         selected["medications"] = "printed"
     if key == "J09b":
         selected["allergies"] = "printed"
@@ -259,6 +261,29 @@ def verify(key):
     if meds:
         assert "Demo tablet A Taking" in text[-1]
         assert ("Demo tablet B Stopped" in text[-1]) == (len(meds) == 2)
+    if key == "J25":
+        page = text[0]
+        assert page.count("About this document") == 1
+        front, details = page.split("About this document")
+        assert front.index("data files without redaction. File details are at the end.") < front.index("Why I’m sharing this")
+        assert front.index(stories[key]) < front.index("Demo tablet A") < front.index("My notes before I leave")
+        assert "Where to send changes" in front and "Partial list" in front
+        assert "1 story and 2 medicines" in details and "name, birth date and sex" in details
+        assert all(filename in details for filename in expected)
+        assert [a["linkId"] for a in story["item"]] == ["chiefConcern", "priorityQuestion", "context"]
+        assert all(a["answer"][0]["valueString"] in front for a in story["item"])
+        assert stories[key] == "Should tablet B still be on my list?"
+        assert "Can I use the portal?" in front
+        assert len(meds) == 2
+        for med, dose in zip(meds, ["10 mg each morning", "5 mg each evening"], strict=True):
+            assert med["dosage"] == [{"text": dose}] and dose in front
+            assert med["informationSource"] == {"reference": patient}
+        # Inspect actual Tf sizes in this fixed, unscaled ReportLab layout.
+        runs = []
+        pdf.pages[0].extract_text(visitor_text=lambda value, cm, tm, font, size:
+                                  runs.append((value.strip(), size)) if value.strip() else None)
+        sizes = dict(runs)
+        assert min(sizes.values()) >= 8 and sizes["Reading"] == 8 < sizes[stories[key]]
     if key == "J16":
         assert all(t in text[1] for t in ("Willow Example Lab", "Orchard Example Lab", "Listed only"))
     if key == "J18":
@@ -312,4 +337,4 @@ assert results["J15a"].items() < results["J12"].items()
 assert Counter(v[3] for v in results["J01"].values()) == {"2026-12-04": 4, "2026-06-18": 8}
 assert (directory / "SHA256SUMS").read_text() == "".join(
     f"{sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in paths)
-print("Verified 36 files for 24 John Tester scenarios.")
+print("Verified 37 files for 25 John Tester scenarios.")

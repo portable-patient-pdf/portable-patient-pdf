@@ -271,6 +271,65 @@ def describe(p, resources, sources):
     return paragraphs
 
 
+def visit_plan(p, by_type):
+    """J25. The content and disclosure fit on one sheet, including the notes area."""
+    sheet = Sheet("cover.pdf", p["title"])
+    text = sheet.line_of_text
+    answers = {a["linkId"]: a["answer"][0]["valueString"] for a in by_type["QuestionnaireResponse"][0]["item"]}
+    text(44, 43, "PRIMARY CARE    /    " + p["bundle"]["timestamp"][:10], 10, TEAL, True)
+    text(442, 43, "FICTIONAL EXAMPLE", 10, RUST, True)
+    sheet.band(54, 1.5, TEAL)
+    text(44, 88, p["title"], 25, INK, True)
+    text(376, 81, "John Tester", 15, INK, True)
+    text(376, 98, "Born April 12, 1978", 10, DIM)
+    text(44, 109, "I made this for my care team and me.", 11, DIM)
+    text(44, 129, "I included data files without redaction. File details are at the end.", 9, DIM)
+
+    sheet.band(146, 109, "#E7F3F0")
+    sheet.band(146, 109, TEAL, width=3)
+    text(58, 168, "Why I’m sharing this", 11, TEAL, True)
+    end = sheet.paragraph(190, p["reason"], 12, 17, x=58)
+    assert end <= 225
+    text(58, 238, answers["priorityQuestion"], 18, INK, True)
+    end = sheet.paragraph(279, answers["chiefConcern"], 12, 17)
+    assert end <= 315
+
+    text(44, 328, "Medicines to check", 15, INK, True)
+    text(366, 328, "Partial list   /   Reported by me", 10, DIM, True)
+    rows = []
+    for med in by_type["MedicationStatement"]:
+        status = {"active": "Taking", "stopped": "Stopped"}[med["status"]]
+        dose = med["dosage"][0]["text"]
+        rows.append([med["medicationCodeableConcept"]["text"], status,
+                     dose if status == "Taking" else "Previously " + dose])
+    sheet.grid(342, ["Medicine", "Status", "Dose and timing"], rows, [53, 249, 366], 32)
+    text(44, 467, answers["context"], 12, INK, True)
+
+    text(44, 506, "My notes before I leave", 15, INK, True)
+    for y, label, start in [(539, "Plan we agreed on", 169), (575, "Who will follow up and when", 222),
+                             (611, "Where to send changes", 194)]:
+        text(44, y, label, 11, DIM)
+        sheet.band(y + 4, 0.7, "#899CA5", start, 568 - start)
+
+    sheet.band(639)
+    text(44, 656, "About this document", 9, INK, True)
+    for i, line in enumerate([
+        "I chose 1 story and 2 medicines for this custom summary, on paper and in data.",
+        "My data include my name, birth date and sex. No clinicians, organizations",
+        "or visits are linked. I cited no reports and attached none.",
+        "I summarized my records. Where they differ, the originals are correct.",
+        "My page is for people. My attachments for software are ppp-data.fhir.json",
+        "(record) and ppp-manifest.json (inventory).",
+    ]):
+        text(44, 670 + 10 * i, line, 8, DIM, limit=368)
+    text(384, 656, "Portable Patient PDF, version 1", 8, INK, True)
+    for i, (name, path) in enumerate([("Specification", "spec/1/"), ("About", "about/"), ("Reading", "read/")]):
+        text(384, 670 + 20 * i, name, 8, DIM, True)
+        text(384, 680 + 20 * i, URL + path, 8, TEAL, link=URL + path)
+    sheet.finish(1, 1)
+    sheet.save()
+
+
 def render(p):
     from collections import defaultdict
     bundle = p["bundle"]
@@ -282,6 +341,10 @@ def render(p):
         resource = entry["resource"]
         by_type[resource["resourceType"]].append(resource)
         mapped[entry["fullUrl"]] = resource
+    if slug == "J25-visit":
+        visit_plan(p, by_type)
+        print("[]")  # No source pages.
+        return
     story = by_type["QuestionnaireResponse"][0]["item"][0]["answer"][0]["valueString"]
     sources = p["sources"]
     count = p["printed"]

@@ -1,6 +1,6 @@
 # Portable Patient PDF (PPP): specification, version 1
 
-**Status:** PPP 1 draft, 2026-12-11. Feedback, independent implementations, and interoperability reports are welcome.
+**Status:** PPP 1 draft, 2026-12-15. Feedback, independent implementations, and interoperability reports are welcome.
 **Schemas:** [ppp-manifest.schema.json](ppp-manifest.schema.json), [ppp-redaction.schema.json](ppp-redaction.schema.json), [PIICategory.schema.json](PIICategory.schema.json).
 **License of this text when published:** CC BY 4.0.
 
@@ -160,14 +160,22 @@ The title is for the reader, for example `Health summary for John Tester, 9 Dece
 ### 5.1 Order
 
 1. The cover: the title; who prepared it, for whom, and when; who it is written for; then the sender's request and limits in the sender's own words (5.6).
-2. The **About this document** block (5.2). It SHALL appear on the first or second page.
+2. The **About this document** block (5.2), unless placed at the end as described below.
 3. The health story, when the composition prints it.
 4. The summary: one table per printed group.
 5. The source documents' pages, when the composition prints them.
 
+The writer SHALL include exactly one About block. It MAY follow the cover on the first or second page as above, or appear **last**, after all story, summary and source content, before the final page footer. For a short visit plan, the writer SHOULD put the block last, below any space for notes.
+
+With the final placement, the first page SHALL say the file includes data attachments, identify the redaction status and say that file details appear at the end. In a multipage file the notice SHALL give the page number where the block starts. The first-page notices required by section 10 stay on the first page. A trailing block belongs to writer-generated content, never to an inlined source page. Any added disclosure pages count in the final pagination.
+
+*Example first-page notice:* “I included data files without redaction. About this document is at the end, on page 4.”
+
 ### 5.2 The About block: the transparency rule
 
-The About block is ordinary visible text. It SHALL state:
+The About block is ordinary visible text. A compact final block MAY use smaller type than the clinical text. It SHALL use at least 8 points with readable contrast, including linked addresses. If it does not fit, the writer SHALL use more space or additional pages. The location of the block does not change the sender’s opportunity to review the full disclosure before sharing.
+
+The block SHALL state:
 
 1. whose record this is and who made the document, when the sender is a proxy. In a redacted style it says only that a person acting for the patient made it, without that person's name or relationship;
 2. that the document has pages for people and data attachments for programs;
@@ -612,6 +620,7 @@ CareBrief's gates for this specification:
 | PDF/A | The validator passes at the declared level, on files generated in the run |
 | Text | For fixtures with accented names, "≥", "µ", text containing "ff", "fi", "fl", and one name the fonts lack: each printed string, after NFC normalization and with every run of white space and line breaks collapsed to one space, appears in the text that Poppler, MuPDF, PDFium and pdf.js each extract from its page, compared after the same normalization; the name the fonts lack shows the placeholder |
 | Transparency | The About block's groups and counts equal the manifest and the data file |
+| Final disclosure, when used | The first page discloses the presence of attachments, states redaction status and locates the final block. For a multipage file the page number matches the actual start. The complete block follows all clinical content and uses at least 8 points. |
 | Format notice | Every generated page, and no inlined source page, carries the notice; its two link annotations point at the fixed addresses and have the Print flag; the About block prints both addresses |
 | Data file | The HL7 validator passes against the IPS bundle profile for `original`-style files; redacted files differ only as Appendix D allows |
 | Fixity | The manifest's `data.sha256` and `redaction.sha256` equal the attachments' bytes; in the `original` style each DocumentReference's SHA-1 equals its document's bytes |

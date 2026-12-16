@@ -114,6 +114,7 @@ REASONS = {
     "J22": "I’m saving the exact copy I shared earlier, including its attachments.",
     "J23": "I’d like to start with the first November result, then review the medication list.",
     "J24": "I want my December 4 glucose result and its source from this copy only. I’m leaving medical decisions to my clinician.",
+    "J25": "My discharge sheet and portal disagree about tablet B. I’d like to check just these two medicines.",
 }
 
 
@@ -162,6 +163,7 @@ def cases():
     for slug, printed in [("J24a-visible", 1), ("J24b-data", 0)]:
         yield example(slug, "One result for review", "What was my glucose result on December 4?",
                       GLUCOSE, pick="glucose", printed=printed, audience="ai-assistant")
+    yield example("J25-visit", "My visit plan", "Should tablet B still be on my list?", medicines=2)
 
 
 def labels(code_value):
@@ -207,25 +209,39 @@ def document(c):
                              meta=labels("PATAST"), text=narrative("No known allergies.")))
     section("Allergies", code("48765-2"), "No known allergies." if allergies else missing, allergies)
     meds, descriptions = [], []
+    visit = slug == "J25-visit"
     for name, status in [("Demo tablet A", "active"), ("Demo tablet B", "stopped")][:(c["medicines"] or 0)]:
         line = name + (" — Taking" if status == "active" else " — Stopped")
+        details = {}
+        if visit:
+            dose = "10 mg each morning" if status == "active" else "5 mg each evening"
+            details = dict(dosage=[{"text": dose}], dateAsserted=STAMP)
+            line += " " + (dose if status == "active" else "December 9, previously " + dose)
         descriptions.append(line)
         meds.append(add("MedicationStatement", name, status=status, subject=patient, informationSource=patient,
-                        medicationCodeableConcept={"text": name}, meta=labels("PATAST"), text=narrative(line)))
+                        medicationCodeableConcept={"text": name}, meta=labels("PATAST"), text=narrative(line), **details))
     withheld = c["medicines"] == 0
     section("Medication summary", code("10160-0"),
-            ("Partial list. " if len(meds) == 1 else "") + (", ".join(descriptions)
+            ("Partial list. " if len(meds) == 1 or visit else "") + (", ".join(descriptions)
             or ("Medication history withheld." if withheld else missing)), meds,
             "withheld" if withheld else "unavailable")
 
     # The helper sends J03. John remains the author of his own question.
     speaker = sender if slug == "J07b-helper" else patient
-    story = add("QuestionnaireResponse", "story-" + c["story"], status="completed", subject=patient,
+    fields = [("priorityQuestion" if c["story"].endswith("?") else "context", c["story"])]
+    if visit:
+        fields = [
+            ("chiefConcern", "I stopped Demo tablet B on December 9 when I left the hospital. "
+             "My portal still shows it as active."),
+            ("priorityQuestion", c["story"]),
+            ("context", "How can I report future changes? Can I use the portal?"),
+        ]
+    account = " ".join(answer for _, answer in fields)
+    story = add("QuestionnaireResponse", "story-" + account, status="completed", subject=patient,
                 author=speaker, source=speaker, questionnaire=BASE + "Questionnaire/health-story",
-                meta=labels("PATAST" if speaker == patient else "PACQAST"), text=narrative(c["story"]),
-                item=[{"linkId": "priorityQuestion" if c["story"].endswith("?") else "context",
-                       "answer": [{"valueString": c["story"]}]}])
-    section("Patient story", code("81338-6"), c["story"], [story])
+                meta=labels("PATAST" if speaker == patient else "PACQAST"), text=narrative(account),
+                item=[{"linkId": key, "answer": [{"valueString": answer}]} for key, answer in fields])
+    section("Patient story", code("81338-6"), account, [story])
 
     labs, docs, details, titles, issuers = [], [], [], [], {}
     if any(key in REPORT_ROWS for key, _ in c["docs"]):

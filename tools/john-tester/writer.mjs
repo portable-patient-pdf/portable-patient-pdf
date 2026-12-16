@@ -113,7 +113,7 @@ for (const p of json("plans.json")) {
     const common = {
         fhir, title: p.title, iccProfile: bytes("srgb.icc"),
         generator: { app: "PPP Examples", platform: "node", appVersion: "1", rendererVersion: "1" },
-        audience: { id: p.audience, displayName: audience[p.audience], description: "Fictional example" },
+        audience: { id: p.audience, displayName: p.slug === "J25-visit" ? "Primary care visit" : audience[p.audience], description: "Fictional example" },
         composition: { label: "custom", groups },
     };
     const masked = p.style !== "original";
